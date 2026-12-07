@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1E293B">
+    <title>IronLog — Equipment & Fleet Maintenance Tracker</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        jd: {
+                            green: '#1E293B',
+                            dark: '#0F172A',
+                            light: '#334155',
+                            yellow: '#F59E0B',
+                            amber: '#D97706',
+                        },
+                        field: {
+                            bg: '#F1F5F9',
+                            card: '#FFFFFF',
+                            border: '#E2E8F0',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F1F5F9;
+            color: #0F172A;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.4; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-sheet {
+            animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .pb-safe {
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-amber-200 selection:text-slate-900">
+
+    <!-- Top Brand & Fleet Header -->
+    <header class="sticky top-0 z-30 bg-jd-green text-white shadow-md">
+        <div class="max-w-lg mx-auto px-3 pt-2.5 pb-2 space-y-2">
+            <!-- Row 1: App Title & Icon + Sync & Settings Buttons -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+                        <i data-lucide="tractor" class="w-4 h-4 text-amber-400"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-base font-extrabold tracking-tight text-white leading-tight truncate">IronLog</h1>
+                    </div>
+                </div>
+
+                <!-- Right: Sync & Settings Buttons -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="header-sync-btn" onclick="handleHeaderSyncClick()" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition flex items-center gap-1.5 text-xs font-bold border border-white/15" title="Sync with Google Sheet">
+                        <i data-lucide="refresh-cw" id="header-sync-icon" class="w-3.5 h-3.5 text-jd-yellow"></i>
+                        <span>Sync</span>
+                    </button>
+                    <button type="button" onclick="openAppSettingsModal()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition flex items-center justify-center border border-white/15" title="Fleet & Sync Settings">
+                        <i data-lucide="settings" class="w-4 h-4 text-white"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Row 2: Machine Quick-Switcher Pills -->
+            <div id="machine-quick-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Viewport -->
+    <main class="flex-1 w-full max-w-lg mx-auto px-3 pt-3 pb-28 space-y-3">
+        <!-- Active Machine Hero Card -->
+        <section id="hero-card" class="bg-white rounded-3xl p-4 shadow-sm border border-field-border">
+            <!-- Populated dynamically -->
+        </section>
+
+        <!-- Dynamic Tab View Container -->
+        <section id="tab-content" class="space-y-3">
+            <!-- Populated dynamically -->
+        </section>
+    </main>
+
+    <!-- Bottom Thumb Navigation Bar -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-gray-200 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+        <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+            <button type="button" onclick="switchTab('daily')" id="nav-daily" class="flex flex-col items-center justify-center gap-1 text-xs font-bold transition">
+                <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+                <span>Everyday</span>
+            </button>
+            <button type="button" onclick="switchTab('intervals')" id="nav-intervals" class="flex flex-col items-center justify-center gap-1 text-xs font-bold transition relative">
+                <i data-lucide="calendar" class="w-5 h-5"></i>
+                <span>Intervals</span>
+                <span id="nav-intervals-badge" class="hidden absolute top-2 right-6 w-2 h-2 rounded-full bg-red-500"></span>
+            </button>
+            <button type="button" onclick="switchTab('specs')" id="nav-specs" class="flex flex-col items-center justify-center gap-1 text-xs font-bold transition">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+                <span>Specs &amp; Fluids</span>
+            </button>
+            <button type="button" onclick="switchTab('log')" id="nav-log" class="flex flex-col items-center justify-center gap-1 text-xs font-bold transition">
+                <i data-lucide="history" class="w-5 h-5"></i>
+                <span>Logs</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90vw]">
+        <div class="bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs font-semibold border border-slate-700">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span id="toast-msg">Saved</span>
+        </div>
+    </div>
+
+    <!-- ==================== MODALS & BOTTOM SHEETS ==================== -->
+
+    <!-- 1. Maintain Now / Hours Entry Modal -->
+    <div id="maintain-prompt-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-sheet space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                        <i data-lucide="wrench" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-extrabold text-base text-gray-900">Start Maintenance Check</h2>
+                        <p class="text-xs text-gray-500">Confirm current meter to unlock checklist</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('maintain-prompt-modal')" class="p-2 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="bg-field-bg rounded-2xl p-3.5 border border-field-border">
+                <label id="maintain-meter-label" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Current Engine Hours</label>
+                <input type="number" step="0.1" inputmode="decimal" id="maintain-meter-input" class="w-full text-3xl font-extrabold font-mono-num text-gray-900 bg-white border border-gray-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <p id="maintain-sync-note" class="text-[11px] text-amber-700 font-semibold mt-2 hidden">
+                    Also updates attached 440R Loader hours automatically.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" onclick="closeModal('maintain-prompt-modal')" class="py-3 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm">Cancel</button>
+                <button type="button" onclick="confirmMaintainNow()" class="py-3 rounded-2xl bg-jd-green hover:bg-jd-dark text-white font-bold text-sm shadow-sm">Unlock &amp; Update</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Service Directions & Complete Interval Modal -->
+    <div id="directions-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-sheet max-h-[88vh] flex flex-col">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-gray-100 shrink-0">
+                <div>
+                    <span id="dir-modal-badge" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 mb-1">OEM Procedure</span>
+                    <h2 id="dir-modal-title" class="font-extrabold text-base text-gray-900 leading-snug">Service Task</h2>
+                    <p id="dir-modal-parts" class="text-xs font-semibold text-amber-700 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeModal('directions-modal')" class="p-2 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200 shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="overflow-y-auto py-3.5 space-y-3 flex-1">
+                <ol id="dir-modal-steps" class="space-y-2.5 text-sm text-gray-700">
+                    <!-- Populated dynamically -->
+                </ol>
+
+                <!-- Interval Completion Form (shown only for scheduled intervals) -->
+                <div id="dir-modal-complete-box" class="hidden mt-4 pt-4 border-t border-gray-200 space-y-3">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Log Completed Service</h3>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">Hours / Meter</label>
+                            <input type="number" step="0.1" inputmode="decimal" id="dir-complete-meter" class="w-full px-3 py-2 rounded-xl border border-gray-300 font-mono-num font-bold text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">Date</label>
+                            <input type="date" id="dir-complete-date" class="w-full px-3 py-2 rounded-xl border border-gray-300 font-semibold text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1">Parts / Oil Used &amp; Notes</label>
+                        <input type="text" id="dir-complete-notes" placeholder="e.g. Plus-50 II 15W-40 & RE504836 filter" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm">
+                    </div>
+                    <button type="button" onclick="submitIntervalCompletion()" class="w-full py-3 rounded-2xl bg-jd-green hover:bg-jd-dark text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-jd-yellow"></i>
+                        <span>Mark Interval Complete</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Add Ad-Hoc Service / Repair Log Modal -->
+    <div id="add-log-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-sheet space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h2 class="font-extrabold text-base text-gray-900">Log Service or Repair</h2>
+                <button type="button" onclick="closeModal('add-log-modal')" class="p-2 rounded-xl bg-gray-100 text-gray-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-500 mb-1">What was done?</label>
+                <input type="text" id="new-log-title" placeholder="e.g. Replaced shear bolt & greased PTO" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold">
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">Hours / Meter</label>
+                    <input type="number" step="0.1" inputmode="decimal" id="new-log-meter" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 font-mono-num font-bold text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">Date</label>
+                    <input type="date" id="new-log-date" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-500 mb-1">Parts, Fluid, or Notes</label>
+                <textarea id="new-log-notes" rows="2" placeholder="Part numbers, torque notes, observations..." class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm"></textarea>
+            </div>
+            <button type="button" onclick="submitNewLogEntry()" class="w-full py-3 rounded-2xl bg-jd-green hover:bg-jd-dark text-white font-bold text-sm shadow-sm">Save Log Entry</button>
+        </div>
+    </div>
+
+    <!-- 4. Fleet Switcher Modal -->
+    <div id="machine-switcher-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-sheet max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                <h2 class="font-extrabold text-base text-gray-900">Select Machine</h2>
+                <button type="button" onclick="closeModal('machine-switcher-modal')" class="p-2 rounded-xl bg-gray-100 text-gray-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="machine-switcher-list" class="overflow-y-auto py-3 space-y-2 flex-1">
+                <!-- Populated dynamically -->
+            </div>
+            <button type="button" onclick="closeModal('machine-switcher-modal'); openAddMachineModal();" class="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-sm flex items-center justify-center gap-2 mt-2">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-amber-600"></i>
+                <span>Add Machine to Fleet</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 5. Add Machine Modal -->
+    <div id="add-machine-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-sheet space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h2 class="font-extrabold text-base text-gray-900">Add New Equipment</h2>
+                <button type="button" onclick="closeModal('add-machine-modal')" class="p-2 rounded-xl bg-gray-100 text-gray-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-500 mb-1">Machine / Implement Name</label>
+                <input type="text" id="new-machine-name" placeholder="e.g. Stihl MS 261 C-M or Honda Generator" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold">
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">Category</label>
+                    <select id="new-machine-type" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold bg-white">
+                        <option value="Tractor">Tractor</option>
+                        <option value="Loader">Loader</option>
+                        <option value="Rotary Cutter">Rotary Cutter</option>
+                        <option value="Wood Chipper">Wood Chipper</option>
+                        <option value="Saw / Power Equipment">Saw / Power Equip</option>
+                        <option value="Utility / Vehicle">Utility / Vehicle</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">Tracking Unit</label>
+                    <select id="new-machine-unit" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-semibold bg-white">
+                        <option value="hours">Hours</option>
+                        <option value="tanks">Fuel Tanks</option>
+                        <option value="none">Pre-Op Only (No Meter)</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-500 mb-1">Starting Hours / Meter</label>
+                <input type="number" step="0.1" inputmode="decimal" id="new-machine-meter" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 font-mono-num font-bold text-sm">
+            </div>
+            <button type="button" onclick="submitNewMachine()" class="w-full py-3 rounded-2xl bg-jd-green hover:bg-jd-dark text-white font-bold text-sm shadow-sm">Create Machine</button>
+        </div>
+    </div>
+
+    <!-- 6. Machine-Specific Settings Modal -->
+    <div id="machine-settings-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-sheet max-h-[88vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-gray-100 shrink-0">
+                <h2 id="machine-settings-title" class="font-extrabold text-base text-gray-900">Machine Settings</h2>
+                <button type="button" onclick="closeModal('machine-settings-modal')" class="p-2 rounded-xl bg-gray-100 text-gray-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="machine-settings-body" class="overflow-y-auto py-3.5 space-y-4 flex-1">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. App & Fleet Settings Modal (Add Machine, Google Sheets Sync, Local Backup) -->
+    <div id="app-settings-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-sheet max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-gray-100 shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="settings" class="w-5 h-5 text-amber-600"></i>
+                    <h2 class="font-extrabold text-base text-gray-900">IronLog Settings</h2>
+                </div>
+                <button type="button" onclick="closeModal('app-settings-modal')" class="p-2 rounded-xl bg-gray-100 text-gray-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="overflow-y-auto py-3.5 space-y-4 flex-1">
+                <!-- Fleet Management Actions -->
+                <div class="bg-field-bg rounded-2xl p-3.5 border border-field-border space-y-2.5">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Fleet Management</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="closeModal('app-settings-modal'); openAddMachineModal();" class="py-2.5 px-3 rounded-xl bg-jd-green text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs">
+                            <i data-lucide="plus" class="w-4 h-4 text-jd-yellow"></i>
+                            <span>Add Machine</span>
+                        </button>
+                        <button type="button" onclick="closeModal('app-settings-modal'); openMachineSwitcherModal();" class="py-2.5 px-3 rounded-xl bg-white border border-gray-300 text-gray-800 font-bold text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="layers" class="w-4 h-4 text-amber-600"></i>
+                            <span>All Machines</span>
+                        </button>
+                    </div>
+                    <button type="button" onclick="refreshAllOemManuals()" class="w-full py-2.5 px-3 rounded-xl bg-white border border-amber-300 text-slate-900 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-amber-50">
+                        <i data-lucide="book-check" class="w-4 h-4 text-amber-600"></i>
+                        <span>Sync Full OEM Manual Tasks (Keeps Hours &amp; Logs)</span>
+                    </button>
+                </div>
+
+                <!-- Google Drive Spreadsheet Sync -->
+                <div class="bg-field-bg rounded-2xl p-3.5 border border-field-border space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Google Sheet Sync</h3>
+                        <span id="gsheet-status-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600">Not Connected</span>
+                    </div>
+                    <input type="url" id="gsheet-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-mono">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="saveGoogleSheetUrl()" class="py-2 px-3 rounded-xl bg-jd-green text-white font-bold text-xs">Save URL</button>
+                        <button type="button" onclick="copyAppsScriptCode()" class="py-2 px-3 rounded-xl bg-white border border-gray-300 text-gray-800 font-bold text-xs">Copy Script</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="syncToGoogleSheet(false)" class="py-2 px-3 rounded-xl bg-amber-100 text-amber-900 font-bold text-xs">Push to Sheet</button>
+                        <button type="button" onclick="pullFromGoogleSheet()" class="py-2 px-3 rounded-xl bg-white border border-gray-300 text-gray-800 font-bold text-xs">Pull from Sheet</button>
+                    </div>
+                </div>
+
+                <!-- Local File Backup & CSV Export -->
+                <div class="bg-field-bg rounded-2xl p-3.5 border border-field-border space-y-2.5">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Local Backup &amp; Export</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="exportBackupJson()" class="py-2.5 px-3 rounded-xl bg-white border border-gray-300 text-gray-800 font-bold text-xs">Export JSON</button>
+                        <button type="button" onclick="exportLogsCsv()" class="py-2.5 px-3 rounded-xl bg-white border border-gray-300 text-gray-800 font-bold text-xs">Export CSV</button>
+                    </div>
+                    <label class="block w-full py-2.5 px-3 rounded-xl bg-white border border-dashed border-gray-400 text-center text-xs font-bold text-gray-700 cursor-pointer hover:bg-gray-50">
+                        <span>Restore from JSON Backup File</span>
+                        <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== STORAGE & DEFAULT FLEET DATA ====================
+        const STORAGE_KEY = 'jd4066hd_pixel_maint_v1';
+        const GSHEET_URL_KEY = 'jd4066hd_gsheet_webapp_url_v1';
+
+        function getDefault4066HD() {
+            return {
+                id: 'jd_4066hd',
+                name: 'John Deere 4066HD',
+                type: 'Tractor',
+                unit: 'hours',
+                meter: 0,
+                lastServicedDate: '',
+                tireConfig: {
+                    frontSize: '31.5x13.00-16.5 (10PR R4)',
+                    frontPsi: 30,
+                    rearSize: '16.9-24 (8PR R4)',
+                    rearPsi: 28,
+                    liquidBallast: false
+                },
+                dailyTasks: [
+                    {
+                        id: 'jd4066_d1',
+                        title: 'Check engine oil level (Every 10 hrs / Daily — Manual p. 220-2)',
+                        parts: 'John Deere Plus-50 II (or Torq-Gard Supreme) • 4.3 L (4.5 qt) capacity',
+                        checked: false,
+                        steps: [
+                            'Park tractor on level ground, lower implements, shut off engine, and wait at least 5 minutes if warm.',
+                            'Clean around dipstick on right side of engine, pull dipstick, wipe clean, reinsert fully, and check level.',
+                            'Keep oil level between ADD and FULL marks. Do not overfill.'
+                        ]
+                    },
+                    {
+                        id: 'jd4066_d2',
+                        title: 'Check transmission / hydraulic oil level (Every 10 hrs — Manual p. 250A-1)',
+                        parts: 'John Deere Low Viscosity Hy-Gard (JDM J20D) • 47.3 L (12.5 gal) capacity',
+                        checked: false,
+                        steps: [
+                            'Park on level ground and allow machine to cool down for at least 1 hour.',
+                            'Clean area around transaxle dipstick, pull, wipe, reinsert, and verify oil sits between the two marks.',
+                            'Top off with John Deere Low Viscosity Hy-Gard (J20D) only if below lower mark.'
+                        ]
+                    },
+                    {
+                        id: 'jd4066_d3',
+                        title: 'Check coolant recovery tank & clean grille screens (Manual p. 220-7 & 230-7)',
+                        parts: 'John Deere Cool-Gard II Pre-Mix • 6.4 L (6.8 qt) OOS / 7.6 L (8.0 qt) Cab',
+                        checked: false,
+                        steps: [
+                            'Verify coolant level in recovery tank is at LOW line when cold (or between LOW and FULL when warm).',
+                            'Raise hood and brush/clean dirt and grass clippings from front and side grille screens and hood vents.'
+                        ]
+                    },
+                    {
+                        id: 'jd4066_d4',
+                        title: 'Clean air filter rubber dust unloader valve (Every 10 hrs — Manual p. 220-4)',
+                        parts: 'Dry Type Dual-Element Air Cleaner',
+                        checked: false,
+                        steps: [
+                            'Shut off engine, allow to cool, and raise hood.',
+                            'Squeeze rubber dust unloader valve on bottom of air cleaner canister cover to expel trapped dust; replace if damaged.'
+                        ]
+                    },
+                    {
+                        id: 'jd4066_d5',
+                        title: 'Check fuel level & fuel filter water separator bowl (Manual p. 30-1 & 230-5)',
+                        parts: 'Ultra-Low Sulfur Diesel (ULSD) • 56.9 L (15 gal) OOS / 55.6 L (14.7 gal) Cab',
+                        checked: false,
+                        steps: [
+                            'Inspect clear sediment bowl on primary fuel filter (right side of engine) for water or deposits.',
+                            'If water/sediment is present, close fuel shutoff valve (horizontal), remove bowl, clean, and purge air by turning key ON for 10–15 seconds before starting.'
+                        ]
+                    },
+                    {
+                        id: 'jd4066_d6',
+                        title: 'Grease front axle trunnions (wet conditions — Manual p. 200-1 & 250B-2)',
+                        parts: 'JD Multi-Purpose SD Polyurea or HD Lithium Complex Grease',
+                        checked: false,
+                        steps: [
+                            'Wipe dirt from front trunnion grease fitting (A) and rear trunnion grease fitting (B) on MFWD front axle.',
+                            'Lubricate every 10 hours / daily when operating in wet land applications.'
+                        ]
+                    },
+                    {
+                        id: 'jd4066_d7',
+                        title: 'Check R4 tire pressure & wheel lug bolts (Manual p. 280-1 & 280-2)',
+                        parts: 'Front: 31.5x13.00-16.5 @ 30 psi | Rear: 16.9-24 @ 28 psi (or 19.5L-24 @ 24 psi) | Lugs: 140 N·m (103 lb-ft)',
+                        checked: false,
+                        steps: [
+                            'Check cold inflation pressures: Heavy-Duty Front 31.5x13.00-16.5 (10PR R4) at 30 psi (210 kPa); Rear 16.9-24 (8PR R4) at 28 psi (190 kPa) or 19.5L-24 (10PR R4) at 24 psi (165 kPa).',
+                            'Check front and rear wheel lug bolts (torque spec: 140 N·m / 103 lb-ft).'
+                        ]
+                    },
+                    {
+                        id: 'jd4066_d8',
+                        title: 'Test safety interlock systems & walk-around leak check (Manual p. 200-2)',
+                        parts: 'Neutral Start Switch, Seat Switch & ROPS/Seatbelt',
+                        checked: false,
+                        steps: [
+                            'Verify engine will not crank with transmission range/gear in gear or PTO engaged.',
+                            'With park brake locked and transmission in Neutral, engage PTO and raise slightly from seat: PTO must disengage while engine keeps running.',
+                            'Remove grass/debris from engine compartment and exhaust filter area to prevent fire.'
+                        ]
+                    }
+                ],
+                intervals: [
+                    {
+                        id: 'jd4066_i50',
+                        name: 'Every 50 Hours — Chassis Grease, Front Axle Oil & ROPS Torque (Manual p. 200-1 & 500-1)',
+                        intervalHours: 50,
+                        lastMeter: 0,
+                        lastDate: '',
+                        parts: 'JD SD Polyurea Grease • SUPER LUBE (3-pt balls/drawbar) • ROPS Bolts: 230 N·m (170 lb-ft) OOS / 260 N·m (192 lb-ft) Cab',
+                        steps: [
+                            'Check MFWD front axle oil level on right-side dipstick (allow oil 1 hour to settle; rest dipstick on top of threads without screwing in).',
+                            'Lubricate front and rear axle trunnion grease fittings and 3-point hitch lift link grease fitting with JD Polyurea grease; apply SUPER LUBE to 3-point ball joints and drawbar (p. 250B-2 & 270A-1).',
+                            'Check ROPS mounting hardware torque: 230 N·m (170 lb-ft) for Open Operator Station (p. 290-2) or 260 N·m (192 lb-ft) for Cab (p. 290-5).',
+                            'Clean or replace cab air filter if equipped (p. 290-4).'
+                        ]
+                    },
+                    {
+                        id: 'jd4066_i200',
+                        name: 'Every 200 Hours — Belts, Wheel Bolts & Air Indicator (Manual p. 200-1 & 500-2)',
+                        intervalHours: 200,
+                        lastMeter: 0,
+                        lastDate: '',
+                        parts: 'Belt Deflection: 9 mm (3/8 in) @ 334 N (75 lb) • Wheel Bolts: 140 N·m (103 lb-ft)',
+                        steps: [
+                            'Check alternator/fan belt (and A/C compressor belt if Cab) midpoint deflection: 9 mm (3/8 in) at 334 N (75 lb) force (p. 220-4).',
+                            'Torque front and rear wheel retaining bolts in a star pattern to 140 N·m (103 lb-ft) (p. 280-1).',
+                            'Verify air restriction indicator operation.'
+                        ]
+                    },
+                    {
+                        id: 'jd4066_i400',
+                        name: 'Every 400 Hours (or Annually) — Engine Oil, Trans/Hyd Oil & Fuel Filters (Manual p. 200-1 & 500-2)',
+                        intervalHours: 400,
+                        lastMeter: 0,
+                        lastDate: '',
+                        parts: 'Engine: 4.3 L (4.5 qt) Plus-50 II + Filter (Drain Plug: 54 N·m / 40 lb-ft) • Trans/Hyd: 47.3 L (12.5 gal) Lo-Vis Hy-Gard J20D + Suction & Trans Filters • Primary & Final Fuel Filters',
+                        steps: [
+                            'Change engine oil (4.3 L / 4.5 qt Plus-50 II) and oil filter; torque engine drain plug to 54 N·m (40 lb-ft) (p. 220-3 & 220-7). (Change annually if under 400 hrs.)',
+                            'Drain transmission/hydraulic oil and replace both the hydraulic suction filter and transmission filter; refill with 47.3 L (12.5 gal) Low Viscosity Hy-Gard (J20D) (p. 250A-1 & 400-2).',
+                            'Close fuel shutoff valve, clean fuel sediment bowl, replace primary and final fuel filters, open valve, and turn key ON 10–15 seconds to self-bleed (p. 230-5).'
+                        ]
+                    },
+                    {
+                        id: 'jd4066_i600',
+                        name: 'Every 600 Hours — Front Axle Oil, Thrust Bolt, Air Filter & Brakes (Manual p. 200-2 & 500-3)',
+                        intervalHours: 600,
+                        lastMeter: 0,
+                        lastDate: '',
+                        parts: '5.0 L (5.3 qt) Hy-Gard (J20C/J20D) • Thrust Bolt: 30 N·m (22.12 lb-ft) / Jam Nut: 70 N·m (51.63 lb-ft) • Primary/Secondary Air Elements',
+                        steps: [
+                            'Drain MFWD differential and both front axle wheel hubs; refill with 5.0 L (5.3 qt) John Deere Hy-Gard, drive 1 minute forward/reverse, let settle 1 hour, and verify dipstick (p. 250B-1 & 400-2).',
+                            'Raise front axle off ground, grease trunnions, loosen jam nut, torque front axle thrust bolt to 30 N·m (22.12 lb-ft), oscillate axle 3 times, recheck, and torque jam nut to 70 N·m (51.63 lb-ft) (p. 250B-2).',
+                            'Service/replace primary air filter element (and secondary element only if damaged/replaced—do not clean secondary element) and inspect intake hose & clamps (p. 230-1).',
+                            'Check brake adjustment (p. 200-2).'
+                        ]
+                    },
+                    {
+                        id: 'jd4066_i1000',
+                        name: 'Every 1,000 Hours — Engine Valve Clearance Check (Manual p. 200-2 & 500-3)',
+                        intervalHours: 1000,
+                        lastMeter: 0,
+                        lastDate: '',
+                        parts: 'Yanmar 4TNV86CHT-MJTV Valve Clearance Inspection',
+                        steps: [
+                            'Have your John Deere dealer inspect and adjust engine valve clearance at 1,000 operating hours (p. 200-2 & 500-3).'
+                        ]
+                    },
+                    {
+                        id: 'jd4066_i6000',
+                        name: 'Every 6,000 Hours / 6 Years — Cooling System Flush (Manual p. 200-2 & 500-4)',
+                        intervalHours: 6000,
+                        lastMeter: 0,
+                        lastDate: '',
+                        parts: 'John Deere Cool-Gard II Pre-Mix • 6.4 L (6.8 qt) OOS / 7.6 L (8.0 qt) Cab',
+                        steps: [
+                            'Test coolant annually with Cool-Gard II test strips and refractometer (Part #75240).',
+                            'Drain radiator petcock and engine block drain plug/hose, flush cooling system, and refill with 6.4 L (6.8 qt) OOS or 7.6 L (8.0 qt) Cab John Deere Cool-Gard II (2,000 hrs / 2 yrs if Cool-Gard II is not used and tested annually).'
+                        ]
+                    }
+                ],
+                specs: [
+                    { label: 'Engine (4066M / 4066R)', value: 'Yanmar 4TNV86CHT-MJTV 2.1L 4-Cyl Diesel (65 Gross HP / 51.9 PTO HP)' },
+                    { label: 'Engine Oil & Capacity', value: '4.3 L (4.5 qt) Plus-50 II • Drain Plug Torque: 54 N·m (40 lb-ft)' },
+                    { label: 'Trans / Hydraulic Oil', value: '47.3 L (12.5 gal) Low Viscosity Hy-Gard (JDM J20D)' },
+                    { label: 'MFWD Front Axle Oil', value: '5.0 L (5.3 qt) John Deere Hy-Gard (JDM J20C / J20D)' },
+                    { label: 'Cooling System Capacity', value: '6.4 L (6.8 qt) OOS / 7.6 L (8.0 qt) Cab — Cool-Gard II' },
+                    { label: 'Fuel Tank Capacity', value: '56.9 L (15 gal) OOS / 55.6 L (14.7 gal) Cab — ULSD' },
+                    { label: 'Hydraulic Flow & Pressure', value: '60.2 L/min (15.9 gpm) Total (10.2 gpm Implement) @ 2,500 psi' },
+                    { label: 'HD R4 Tire Pressures', value: 'Front 31.5x13.00-16.5: 30 psi • Rear 16.9-24: 28 psi (19.5L-24: 24 psi)' },
+                    { label: 'Wheel & ROPS Torques', value: 'Wheels: 140 N·m (103 lb-ft) • ROPS: 230 N·m (170 lb-ft) OOS / 260 N·m (192 lb-ft) Cab' },
+                    { label: 'Front Axle Thrust & Toe-In', value: 'Thrust Bolt: 30 N·m (22.12 lb-ft) / Jam Nut: 70 N·m (51.63 lb-ft) • Toe-in: 0–3 mm' }
+                ],
+                logs: []
+            };
+        }
+
+        function getDefault440RLoader(meter = 0) {
+            return {
+                id: 'jd_440r',
+                name: 'John Deere 440R Loader (NSL)',
+                type: 'Loader',
+                unit: 'hours',
+                meter: meter,
+                lastServicedDate: '',
+                dailyTasks: [
+                    {
+                        id: 'jd440r_d1',
+                        title: 'Grease all 16 NSL loader pivot zerks (Every 10 hrs — Manual p. 70-5)',
+                        parts: '16 Zerks Total (8 per side) — JD Multi-Purpose SD Polyurea Grease (NLGI #2)',
+                        checked: false,
+                        steps: [
+                            'Engage park brake / place transmission in PARK, lower loader flat to ground, shut off engine, remove key, and relieve hydraulic pressure.',
+                            'Clean grease fittings and lubricate all 16 fittings (8 on left side, 8 on right side) on boom, mast, and bucket pivots with John Deere SD Polyurea Grease.',
+                            'Non Self-Leveling (NSL) 440R has 16 fittings total (vs. 22 on Mechanical Self-Leveling).'
+                        ]
+                    },
+                    {
+                        id: 'jd440r_d2',
+                        title: 'Check parking stand bar, mast latches & carrier pins (Manual p. 50-1 & 80-10)',
+                        parts: 'Manual OMPXX13009 Sec. 50-1 & 80-10',
+                        checked: false,
+                        steps: [
+                            'Verify parking stand bar rests on top of front weight bracket and securely against both hooks with no trapped dirt/debris.',
+                            'Confirm both mast latches are in the LOCKED (DOWN) position and bucket/attachment quick-lock pins or skid-steer latch handles are fully engaged.'
+                        ]
+                    },
+                    {
+                        id: 'jd440r_d3',
+                        title: 'Inspect hydraulic hoses, multicoupler & NSL leveling (Manual p. 05-8 & 50-1)',
+                        parts: 'Non Self-Leveling (NSL) Operation & High-Pressure Hose Check',
+                        checked: false,
+                        steps: [
+                            'Inspect hydraulic hoses and color-coded couplers/multicoupler for kinks, cuts, abrasion, or leaks (use cardboard, never hands, to check for pressure leaks).',
+                            'NSL Operation Note (p. 05-8): Manually level the bucket while raising the loader boom to prevent loads from spilling over the back of the bucket.'
+                        ]
+                    }
+                ],
+                intervals: [
+                    {
+                        id: 'jd440r_i50',
+                        name: 'Every 50 Hours (and First 3 & 10 Hours) — Mounting Frame & Pivot Hardware Torque (Manual p. 70-3, 70-8 & 70-9)',
+                        intervalHours: 50,
+                        lastMeter: meter,
+                        lastDate: '',
+                        parts: 'Mounting Frame M16 Bolts: 310 N·m (229 lb-ft) • Pivot Pin & Front Frame M8x30 Cap Screws: 37 N·m (27 lb-ft)',
+                        steps: [
+                            'Tighten M16 loader and mounting frame hardware (A) on both sides in the manual sequence (1–4) to 310 N·m (229 lb-ft) (p. 70-8).',
+                            'Tighten M8 x 30 cap screws inside both frames on pivot pins and front frame (3 per side, plus optional bucket level indicator screw) to 37 N·m (27 lb-ft) (p. 70-9).',
+                            'Cycle all cylinders 3–4 times, retract bucket cylinders completely, lower loader to ground, and check tractor transmission/hydraulic oil level (p. 70-9).'
+                        ]
+                    },
+                    {
+                        id: 'jd440r_i1000',
+                        name: 'Every 2 Years — Lubricate Single-Lever ICV Control Bearings (Manual p. 70-3 & 70-9)',
+                        intervalHours: 1000,
+                        lastMeter: meter,
+                        lastDate: '',
+                        parts: 'Multi-Purpose Grease on Single-Lever Control Ball Joints',
+                        steps: [
+                            'Pull off rubber boot (A) at base of single-lever control joystick and slide up shaft.',
+                            'Apply grease liberally to the outside surface of each ball joint (B) and move lever in all directions to work lubricant into ball joints.',
+                            'Reinstall rubber boot securely (p. 70-9).'
+                        ]
+                    }
+                ],
+                specs: [
+                    { label: 'Configuration', value: 'Non Self-Leveling (NSL) • Quick-Park Mounting' },
+                    { label: 'Grease Fittings (10 hr)', value: '16 Total (8 per side) — JD SD Polyurea Grease' },
+                    { label: 'Mounting Frame M16 Torque', value: '310 N·m (229 lb-ft) — Check at 3 & 10 hrs, then every 50 hrs' },
+                    { label: 'Pivot Pin M8x30 Cap Screws', value: '37 N·m (27 lb-ft) — Check at 3 & 10 hrs, then every 50 hrs' },
+                    { label: 'Max Lift Height (4066M HD)', value: '2,821 mm (111 in) at pivot pin • 2,615 mm (103 in) bucket level' },
+                    { label: 'Lift Capacity to Max Height', value: '1,018 kg (2,240 lb) at pivot / 754 kg (1,659 lb) 500mm fwd' },
+                    { label: 'Breakout Force (Pivot)', value: '1,677 kgf (3,689 lbf) • 1,264 kgf (2,781 lbf) 500mm fwd' },
+                    { label: 'Required Rear Ballast (4M HD)', value: 'Rear tires 3/4 liquid-filled + 380 kg (836 lb) min 3-pt ballast' },
+                    { label: 'Hydraulic Flow & Pressure', value: '60 L/min (16 gpm) Rated Flow • 17,237 kPa (2,500 psi) Max' }
+                ],
+                logs: []
+            };
+        }
+
+        function getDefault440RLoader(meter = 0) {
+            return {
+                id: 'jd_440r',
+                name: 'John Deere 440R Loader (NSL)',
+                type: 'Loader',
+                unit: 'hours',
+                meter: meter,
+                lastServicedDate: '',
+                dailyTasks: [
+                    {
+                        id: 'jd440r_d1',
+                        title: 'Grease all 16 NSL loader pivot zerks (Every 10 hrs)',
+                        parts: '16 Zerks Total (8 per side) — JD Multi-Purpose SD Polyurea Grease',
+                        checked: false,
+                        steps: [
+                            'Lower bucket flat on ground, shut off tractor, and relieve hydraulic pressure.',
+                            'Wipe clean and grease all 16 grease fittings (8 on left side, 8 on right side) on boom, mast, and bucket pivots.',
+                            'Note: Non Self-Leveling (NSL) 440R has 16 fittings total (no mechanical self-leveling link zerks).'
+                        ]
+                    },
+                    {
+                        id: 'jd440r_d2',
+                        title: 'Check parking stands, mast latch pins & carrier locks',
+                        parts: 'Manual OMPXX13009 Sec. 70-5',
+                        checked: false,
+                        steps: [
+                            'Verify loader mast latch pins and quick-attach carrier pins are fully engaged and locked.',
+                            'Confirm parking stands are stowed securely before lifting loads.'
+                        ]
+                    },
+                    {
+                        id: 'jd440r_d3',
+                        title: 'Inspect hydraulic hoses, quick couplers & NSL leveling',
+                        parts: 'Non Self-Leveling (NSL) Operation Check',
+                        checked: false,
+                        steps: [
+                            'Inspect hydraulic hoses and color-coded quick couplers for chaffing, cuts, or weeping fluid.',
+                            'NSL Operation Note: Manually feather bucket dump/rollback during boom lift to keep load level and prevent rollback spill.'
+                        ]
+                    }
+                ],
+                intervals: [
+                    {
+                        id: 'jd440r_i50',
+                        name: 'Every 50 Hours — Mounting Frame & Carrier Hardware Torque',
+                        intervalHours: 50,
+                        lastMeter: meter,
+                        lastDate: '',
+                        parts: 'Mounting Frame M20 Bolts: 550 N·m (406 lb-ft)',
+                        steps: [
+                            'Check torque on loader mounting frame to tractor chassis bolts (M20: 550 N·m / 406 lb-ft).',
+                            'Inspect bucket cutting edge bolts and carrier latch mechanism wear.'
+                        ]
+                    },
+                    {
+                        id: 'jd440r_i250',
+                        name: 'Every 250 Hours — Pivot Pin Bushings & Cylinder Rod Inspection',
+                        intervalHours: 250,
+                        lastMeter: meter,
+                        lastDate: '',
+                        parts: 'JD Polyurea Grease & Hydraulic Seal Check',
+                        steps: [
+                            'Check boom and bucket pivot pins for excessive radial play or dry bushings.',
+                            'Inspect lift and bucket cylinder chrome rods for pitting or seal leakage.'
+                        ]
+                    }
+                ],
+                specs: [
+                    { label: 'Configuration', value: 'Non Self-Leveling (NSL) • Quick-Park Mounting' },
+                    { label: 'Grease Fittings (10 hr)', value: '16 Total (8 per side) — JD Polyurea Grease' },
+                    { label: 'Max Lift Height (4066M HD)', value: '2,821 mm (111 in) at bucket pivot pin' },
+                    { label: 'Lift Capacity to Max Height', value: '1,018 kg (2,240 lb) at pivot / 756 kg (1,663 lb) 500mm fwd' },
+                    { label: 'Breakout Force (Pivot)', value: '1,677 kgf (3,689 lbf)' },
+                    { label: 'Required Rear Ballast', value: 'Liquid-filled rear tires + 380 kg (836 lb) 3-pt ballast' },
+                    { label: 'Mounting Frame Bolt Torque', value: '550 N·m (406 lb-ft)' }
+                ],
+                logs: []
+            };
+        }
+
+        function getDefaultRC6M() {
+            return {
+                id: 'jd_rc6m',
+                name: 'John Deere RC6M Rotary Cutter',
+                type: 'Rotary Cutter',
+                unit: 'hours',
+                meter: 0,
+                lastServicedDate: '',
+                dailyTasks: [
+                    {
+                        id: 'rc6m_d1',
+                        title: 'Clean debris off cutter deck (Daily — Manual p. 40-3 & 40-4)',
+                        parts: 'Prevent gear case overheating & deck moisture corrosion',
+                        checked: false,
+                        steps: [
+                            'Disengage PTO, set park brake, shut off engine, and remove key.',
+                            'Clean grass and debris buildup from top of cutter deck daily (or more often in heavy cutting) to prevent driveline interference, gear case overheating, and deck corrosion.'
+                        ]
+                    },
+                    {
+                        id: 'rc6m_d2',
+                        title: 'Check gear case oil level (Every 8 hrs / Daily — Manual p. 40-4)',
+                        parts: 'John Deere GL-5 Gear Lubricant • Dipstick Torque: 10 N·m (88 lb-in)',
+                        checked: false,
+                        steps: [
+                            'Park cutter on a level surface, shut off tractor, and remove key.',
+                            'Remove dipstick/vent (A) and verify oil level sits between the two lines (B) and O-ring is intact.',
+                            'Top off with John Deere GL-5 Gear Lubricant if needed (full initial capacity is 2.7 L / 3.0 qt) and tighten dipstick to 10 N·m (88 lb-in).'
+                        ]
+                    },
+                    {
+                        id: 'rc6m_d3',
+                        title: 'Grease tailwheel bearings & PTO driveline (Daily — Manual p. 40-4)',
+                        parts: 'JD SD Polyurea Grease • PTO Points: A=15g, B=8g, C=15g, D=6g, E=15g',
+                        checked: false,
+                        steps: [
+                            'Clean grease fittings before lubricating with John Deere SD Polyurea Grease (NLGI #2).',
+                            'Grease tailwheel hub bearings daily.',
+                            'Grease all 5 PTO driveline points per p. 40-4 diagram: U-joints & telescoping shaft (A: 15g / 0.53 oz, B: 8g / 0.28 oz, C: 15g / 0.53 oz, D: 6g / 0.21 oz, E: 15g / 0.53 oz).'
+                        ]
+                    },
+                    {
+                        id: 'rc6m_d4',
+                        title: 'Inspect blades for wear/damage & check shields (Manual p. 15-1 & 45-7)',
+                        parts: 'Replace worn/broken blades in pairs • Blade Lock Nut: 850 N·m (627 lb-ft)',
+                        checked: false,
+                        steps: [
+                            'Wait until blades and blade holder stop completely (blades rotate for several minutes after PTO shutoff).',
+                            'Support cutter frame at all four corners with safety shop stands—never rely on 3-point hydraulics or place stands under axle/wheel supports.',
+                            'Check blades for wear or breakage (always replace in pairs with new John Deere hardware; never replace a single blade) and verify front/rear chain guards and free-spinning PTO shields.'
+                        ]
+                    }
+                ],
+                intervals: [
+                    {
+                        id: 'rc6m_i30',
+                        name: 'Every 30 Hours — Check Tailwheel Nut Torque (Manual p. 40-5)',
+                        intervalHours: 30,
+                        lastMeter: 0,
+                        lastDate: '',
+                        parts: 'Tailwheel Nuts Torque: 110 N·m (80 lb-ft)',
+                        steps: [
+                            'Lower cutter to ground, shut off tractor engine, and remove ignition key.',
+                            'Check and tighten tailwheel hardware nuts to 110 N·m (80 lb-ft).'
+                        ]
+                    },
+                    {
+                        id: 'rc6m_i50',
+                        name: 'Every 50 Hours — Tailwheel Spindle & Deck/Blade Torque (Manual p. 40-5–40-7)',
+                        intervalHours: 50,
+                        lastMeter: 0,
+                        lastDate: '',
+                        parts: 'Gear Case Bolts: 350 N·m (258 lb-ft) • Blade Holder Nut: 610 N·m (450 lb-ft) • Blade Lock Nuts: 850 N·m (627 lb-ft)',
+                        steps: [
+                            'Support cutter frame at all four corners with safety shop stands (never under axle/wheel supports) and disconnect PTO driveline.',
+                            'Grease tailwheel spindle pivot fitting with John Deere SD Polyurea Grease.',
+                            'Rotate blade holder to align access holes and torque gear case mounting bolts to 350 N·m (258 lb-ft).',
+                            'Check blade holder nut torque (610 N·m / 450 lb-ft; use a new cotter pin if loosened/removed).',
+                            'Through top deck access hole, torque both blade lock nuts to 850 N·m (627 lb-ft).'
+                        ]
+                    },
+                    {
+                        id: 'rc6m_i_annual',
+                        name: 'Annually / Seasonal — Gear Case Oil & Slip Clutch Check (Manual p. 40-7–40-11)',
+                        intervalHours: 100,
+                        lastMeter: 0,
+                        lastDate: '',
+                        parts: '2.7 L (3.0 qt) JD GL-5 Gear Oil • RC6M Clutch-to-Spring Gap: 5.00 mm (0.196 in) • Hitch Pins: 350 N·m (258 lb-ft)',
+                        steps: [
+                            'Change/check gear case oil at end of season or once per year minimum: refill with 2.7 L (3.0 qt) John Deere GL-5 gear lubricant to dipstick marks and torque dipstick to 10 N·m (88 lb-in).',
+                            'Check hitch pin lock nut torque: 350 N·m (258 lb-ft).',
+                            'Free slip clutch (every 6 months or start of season): raise PTO shield, loosen 6 lock nuts progressively, scribe chalk mark across disc spring & hub, engage PTO at low idle for 2–3 seconds 3 times, shut off tractor, verify marks moved, and tighten lock nuts evenly to set RC6M clutch-to-spring gap to 5.00 mm (0.196 in) (never less than 5.0 mm).'
+                        ]
+                    }
+                ],
+                specs: [
+                    { label: 'Cutting Width & Height', value: '1,830 mm (72 in) • Height: 25–241 mm (1 to 9.5 in)' },
+                    { label: 'Cutting Capacity & PTO', value: '50 mm (2 in) dia. material • 540 RPM PTO (Min 30 PTO HP)' },
+                    { label: 'Gear Case Oil & Capacity', value: '2.7 L (3.0 qt) John Deere GL-5 Gear Oil • Dipstick: 10 N·m (88 lb-in)' },
+                    { label: 'Gear Case Mounting Bolts', value: '350 N·m (258 lb-ft) — Check at 8 hrs & every 50 hrs' },
+                    { label: 'Blade Lock Nut Torque', value: '850 N·m (627 lb-ft) — Check at 1 hr & every 50 hrs' },
+                    { label: 'Blade Holder Nut Torque', value: '610 N·m (450 lb-ft) — Check at 1 hr, Day 1 & every 50 hrs' },
+                    { label: 'Tailwheel Nut Torque', value: '110 N·m (80 lb-ft) — Check every 30 hrs' },
+                    { label: 'Hitch Pin Lock Nut Torque', value: '350 N·m (258 lb-ft)' },
+                    { label: 'RC6M Slip Clutch Gap', value: '5.00 mm (0.196 in) — Do NOT set less than 5.0 mm (0.197 in)' },
+                    { label: 'Approx. Weight & Deck', value: '472 kg (1,041 lb) • Double-deck 10-ga (3.5 mm) domed' }
+                ],
+                logs: []
+            };
+        }
+
+        function getDefaultWC68Chipper() {
+            return {
+                id: 'wm_wc68',
+                name: 'Woodland Mills WC68 Chipper',
+                type: 'Wood Chipper',
+                unit: 'hours',
+                meter: 0,
+                lastServicedDate: '',
+                dailyTasks: [
+                    {
+                        id: 'wc68_d1',
+                        title: 'Grease all 5 bearing & PTO shaft zerks (Before Each Use)',
+                        parts: '5 Zerks: 2 PTO Shaft, 2 Flywheel Bearings (UCF210), 1 Infeed Roller (UCFLU204)',
+                        checked: false,
+                        steps: [
+                            'Disconnect PTO shaft and ensure flywheel is completely stopped.',
+                            'Grease 2 zerks on the PTO driveline shaft.',
+                            'Grease 2 flywheel shaft pillow/flange bearings (P/N 58 UCF210) and 1 infeed roller bearing (P/N 55 UCFLU204).'
+                        ]
+                    },
+                    {
+                        id: 'wc68_d2',
+                        title: 'Check high-vibration fasteners, PTO chains & shear bolt',
+                        parts: 'Spare Shear Bolt: M8 x 45mm Class 8.8 (Grade 5) • Manual p. 3 & 10',
+                        checked: false,
+                        steps: [
+                            'Check all housing, discharge chute, and infeed chute bolts (chipper vibration loosens hardware).',
+                            'Confirm PTO shield safety chains are clipped to both tractor and chipper.',
+                            'Verify spare M8 x 45mm Class 8.8 (Grade 5) shear bolt is on hand.'
+                        ]
+                    },
+                    {
+                        id: 'wc68_d3',
+                        title: 'Inspect self-contained hydraulic oil & feed roller bar',
+                        parts: '20 L (5.3 US gal) ISO 32 Hydraulic Oil • Manual p. 10 & 15',
+                        checked: false,
+                        steps: [
+                            'Inspect hydraulic tank level (20 L / 5.3 US gal ISO 32 hydraulic oil) and check hoses for leaks.',
+                            'Verify red infeed roller control bar moves cleanly between Forward, Neutral, and Reverse and speed valve is set.'
+                        ]
+                    }
+                ],
+                intervals: [
+                    {
+                        id: 'wc68_i30',
+                        name: 'Every 30 Hours — Hydraulic Pump Drive Belt Tension',
+                        intervalHours: 30,
+                        lastMeter: 0,
+                        lastDate: '',
+                        parts: 'V-Belt B40 (P/N 317) • Self-Tensioning Spring Eye Bolt (Manual p. 20)',
+                        steps: [
+                            'Disconnect PTO shaft from tractor for safety and rotate belt guard.',
+                            'Press belt (B40, P/N 317) with finger—there must be zero free slack and firm tension.',
+                            'If loose or squealing, tighten the spring eye bolt (P/N 323) to increase tension, or replace worn B40 belt.'
+                        ]
+                    },
+                    {
+                        id: 'wc68_i40',
+                        name: 'Every 25–50 Hours — Sharpen/Flip Blades & Set Bed Plate Gap',
+                        intervalHours: 40,
+                        lastMeter: 0,
+                        lastDate: '',
+                        parts: '(4) Reversible Blades 2.75"x8.625"x0.625" (33° Grind) • Blade Bolts: 40–45 ft-lbs • Bed Plate Gap: 1/16"–1/8" (40 ft-lbs)',
+                        steps: [
+                            'Disconnect PTO shaft and open upper flywheel housing using a 24mm wrench.',
+                            'Remove blades (17mm nut / 6mm Allen) without dropping hardware into housing. Flip or wet-grind edge at 33° evenly across all 4 blades.',
+                            'Install blades with new hardware and torque to 40–45 ft-lbs.',
+                            'Rotate flywheel to find the closest blade to the bed plate (anvil). Loosen the three M10 bed plate bolts, set gap to 1/16"–1/8" across full blade edge, and torque M10 bolts to 40 ft-lbs.'
+                        ]
+                    }
+                ],
+                specs: [
+                    { label: 'Capacity & PTO Speed', value: '6" Max Limb • 540 RPM PTO (20+ PTO HP required)' },
+                    { label: 'Flywheel', value: '24" (610mm) Diameter • 100 lbs (46 kg)' },
+                    { label: 'Chipper Blades (Qty 4)', value: '2.75" x 8.625" x 0.625" Reversible • 33° Grind Angle' },
+                    { label: 'Blade Bolt Torque', value: '40–45 ft-lbs (Always use new hardware when flipping/replacing)' },
+                    { label: 'Bed Plate (Anvil) Gap', value: '1/16" to 1/8" (1.6–3.2 mm) • M10 Bolts Torque: 40 ft-lbs' },
+                    { label: 'Hydraulic Oil (Self-Contained)', value: '20 L (5.3 US gal) ISO 32 Hydraulic Oil • Filter P/N 61' },
+                    { label: 'Hydraulic Pump Belt', value: 'B40 V-Belt (P/N 317) — Check tension every 30 hrs' },
+                    { label: 'PTO Shear Pin', value: 'M8 x 45mm Bolt — Class 8.8 (Grade 5)' },
+                    { label: 'Grease Zerks (Pre-Use)', value: '5 Total: 2 PTO + 2 Flywheel (UCF210) + 1 Roller (UCFLU204)' }
+                ],
+                logs: []
+            };
+        }
+
+        function getInitialFleet() {
+            return [
+                getDefault4066HD(),
+                getDefault440RLoader(0),
+                getDefaultRC6M(),
+                getDefaultWC68Chipper()
+            ];
+        }
+
+        // ==================== APPLICATION STATE ====================
+        let fleet = [];
+        let activeMachineId = 'jd_4066hd';
+        let activeTab = 'daily';
+        let maintenanceUnlocked = false;
+        let activeDirectionContext = null;
+        let googleSheetUrl = '';
+
+        function loadState() {
+            try {
+                const savedUrl = localStorage.getItem(GSHEET_URL_KEY);
+                if (savedUrl) googleSheetUrl = savedUrl;
+
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.fleet) && parsed.fleet.length > 0) {
+                        fleet = parsed.fleet;
+                        activeMachineId = parsed.activeMachineId || fleet[0].id;
+                    } else {
+                        fleet = getInitialFleet();
+                    }
+                } else {
+                    fleet = getInitialFleet();
+                }
+
+                // Auto-migrate WC68 chipper into existing saved fleets if missing
+                if (!fleet.some(m => m.id === 'wm_wc68')) {
+                    fleet.push(getDefaultWC68Chipper());
+                }
+
+                if (!fleet.some(m => m.id === activeMachineId)) {
+                    activeMachineId = fleet[0].id;
+                }
+            } catch (e) {
+                console.error('Error loading state:', e);
+                fleet = getInitialFleet();
+            }
+        }
+
+        function saveState(skipAutoSync = false) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    fleet,
+                    activeMachineId
+                }));
+                localStorage.setItem(GSHEET_URL_KEY, googleSheetUrl || '');
+            } catch (e) {
+                console.error('Error saving state:', e);
+            }
+
+            if (!skipAutoSync && googleSheetUrl) {
+                syncToGoogleSheet(true);
+            }
+        }
+
+        function getActiveMachine() {
+            return fleet.find(m => m.id === activeMachineId) || fleet[0];
+        }
+
+        // ==================== HELPERS ====================
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function todayStr() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatUnit(unit) {
+            if (unit === 'tanks') return 'tanks';
+            if (unit === 'none') return '';
+            return 'hrs';
+        }
+
+        function getMachineShortBadge(m) {
+            if (m.id === 'jd_4066hd') return '4066HD';
+            if (m.id === 'jd_440r') return '440R';
+            if (m.id === 'jd_rc6m') return 'RC6M';
+            if (m.id === 'wm_wc68') return 'WC68';
+            return m.name.split(' ').slice(0, 2).join(' ').slice(0, 10);
+        }
+
+        function getCategoryIcon(m, cls = 'w-4 h-4') {
+            const t = (m.type || '').toLowerCase();
+            if (t.includes('loader')) return `<i data-lucide="arrow-up-from-line" class="${cls}"></i>`;
+            if (t.includes('cutter')) return `<i data-lucide="disc" class="${cls}"></i>`;
+            if (t.includes('chipper')) return `<i data-lucide="trees" class="${cls}"></i>`;
+            if (t.includes('saw')) return `<i data-lucide="axe" class="${cls}"></i>`;
+            return `<i data-lucide="tractor" class="${cls}"></i>`;
+        }
+
+        function getLastServicedDate(machine) {
+            let latest = machine.lastServicedDate || '';
+            if (Array.isArray(machine.logs)) {
+                machine.logs.forEach(l => {
+                    if (l.date && l.date > latest) latest = l.date;
+                });
+            }
+            if (Array.isArray(machine.intervals)) {
+                machine.intervals.forEach(i => {
+                    if (i.lastDate && i.lastDate > latest) latest = i.lastDate;
+                });
+            }
+            if (!latest) return 'None yet';
+            const parts = latest.split('-');
+            if (parts.length === 3) {
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const mIdx = parseInt(parts[1], 10) - 1;
+                const day = parseInt(parts[2], 10);
+                if (months[mIdx]) return `${months[mIdx]} ${day}, ${parts[0]}`;
+            }
+            return latest;
+        }
+
+        function getMachineAlertSummary(machine) {
+            let overdueCount = 0;
+            let approachingCount = 0;
+            if (machine.unit !== 'none' && Array.isArray(machine.intervals)) {
+                machine.intervals.forEach(intv => {
+                    const dueAt = (intv.lastMeter || 0) + intv.intervalHours;
+                    const rem = dueAt - machine.meter;
+                    const warnThreshold = Math.max(5, intv.intervalHours * 0.12);
+                    if (rem <= 0) overdueCount++;
+                    else if (rem <= warnThreshold) approachingCount++;
+                });
+            }
+            return { overdueCount, approachingCount };
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            if (!toast || !toastMsg) return;
+            toastMsg.textContent = msg;
+            toast.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3400);
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.remove('hidden');
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        }
+
+        // ==================== RENDERING ENGINE ====================
+        function render() {
+            renderTopQuickPills();
+            renderHeroCard();
+            renderBottomNav();
+            renderActiveTabContent();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderTopQuickPills() {
+            const container = document.getElementById('machine-quick-pills');
+            if (!container) return;
+
+            container.innerHTML = fleet.map(m => {
+                const isActive = m.id === activeMachineId;
+                const { overdueCount, approachingCount } = getMachineAlertSummary(m);
+                const shortName = getMachineShortBadge(m);
+
+                let dotHtml = '';
+                if (overdueCount > 0) {
+                    dotHtml = `<span class="relative flex h-2 w-2 shrink-0">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                    </span>`;
+                } else if (approachingCount > 0) {
+                    dotHtml = `<span class="inline-flex rounded-full h-2 w-2 bg-jd-yellow shrink-0"></span>`;
+                }
+
+                return `
+                    <button type="button" onclick="selectMachine('${m.id}')" class="px-3 py-1.5 rounded-xl font-extrabold text-xs flex items-center gap-1.5 shrink-0 transition active:scale-95 ${
+                        isActive
+                            ? 'bg-white text-slate-900 ring-2 ring-amber-400 shadow-md'
+                            : 'bg-slate-700/80 border border-slate-500/70 text-slate-100 hover:bg-slate-600'
+                    }">
+                        ${getCategoryIcon(m, `w-3.5 h-3.5 ${isActive ? 'text-amber-600' : 'text-amber-400'}`)}
+                        <span>${escapeHtml(shortName)}</span>
+                        ${dotHtml}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderHeroCard() {
+            const container = document.getElementById('hero-card');
+            const machine = getActiveMachine();
+            if (!container || !machine) return;
+
+            const hasMeter = machine.unit !== 'none';
+            const lastServiced = getLastServicedDate(machine);
+
+            const meterBlock = hasMeter
+                ? `<div>
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 leading-none mb-1">Engine Hours</span>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-2xl font-extrabold font-mono-num text-gray-900 leading-none">${machine.meter}</span>
+                            <span class="text-xs font-bold text-gray-500 leading-none">${formatUnit(machine.unit)}</span>
+                        </div>
+                   </div>`
+                : `<div>
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 leading-none mb-1">Tracking</span>
+                        <span class="text-sm font-extrabold text-gray-800 leading-none">Pre-Op Only</span>
+                   </div>`;
+
+            const maintainBtn = maintenanceUnlocked
+                ? `<button type="button" onclick="lockMaintenance()" class="px-3.5 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-900 font-extrabold text-xs flex items-center gap-1.5 active:scale-95 transition shrink-0">
+                        <i data-lucide="lock" class="w-4 h-4 text-amber-700"></i>
+                        <span>Done</span>
+                   </button>`
+                : `<button type="button" onclick="promptMaintainNow()" class="px-3.5 py-2.5 rounded-2xl bg-jd-green hover:bg-jd-dark text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition shrink-0">
+                        <i data-lucide="wrench" class="w-4 h-4 text-jd-yellow"></i>
+                        <span>Maintain Now</span>
+                   </button>`;
+
+            container.innerHTML = `
+                <div class="flex items-start justify-between gap-2 mb-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 mb-0.5">
+                            ${getCategoryIcon(machine, 'w-3.5 h-3.5')}
+                            <span>${escapeHtml(machine.type)}</span>
+                        </div>
+                        <h2 class="text-lg font-extrabold text-gray-900 leading-tight truncate">${escapeHtml(machine.name)}</h2>
+                    </div>
+                    <button type="button" onclick="openMachineSettingsModal()" class="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 shrink-0" title="Machine Settings">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="bg-field-bg rounded-2xl p-3 border border-field-border flex items-center justify-between gap-2">
+                    ${meterBlock}
+                    <div class="flex-1 flex flex-col items-center justify-center text-center min-w-0 px-1">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 leading-none mb-1">Last Serviced</span>
+                        <span class="text-xs font-extrabold text-gray-800 leading-none truncate max-w-full">${escapeHtml(lastServiced)}</span>
+                    </div>
+                    ${maintainBtn}
+                </div>
+            `;
+        }
+
+        function renderBottomNav() {
+            const machine = getActiveMachine();
+            const tabs = ['daily', 'intervals', 'specs', 'log'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`nav-${t}`);
+                if (!btn) return;
+                if (t === activeTab) {
+                    btn.className = 'flex flex-col items-center justify-center gap-1 text-xs font-extrabold text-slate-900 transition relative';
+                } else {
+                    btn.className = 'flex flex-col items-center justify-center gap-1 text-xs font-semibold text-gray-400 hover:text-gray-600 transition relative';
+                }
+            });
+
+            const badge = document.getElementById('nav-intervals-badge');
+            if (badge && machine) {
+                const { overdueCount } = getMachineAlertSummary(machine);
+                if (overdueCount > 0) badge.classList.remove('hidden');
+                else badge.classList.add('hidden');
+            }
+        }
+
+        function renderActiveTabContent() {
+            const container = document.getElementById('tab-content');
+            const machine = getActiveMachine();
+            if (!container || !machine) return;
+
+            if (activeTab === 'daily') {
+                renderDailyTab(container, machine);
+            } else if (activeTab === 'intervals') {
+                renderIntervalsTab(container, machine);
+            } else if (activeTab === 'log') {
+                renderLogTab(container, machine);
+            } else if (activeTab === 'specs') {
+                renderSpecsTab(container, machine);
+            }
+        }
+
+        function renderDailyTab(container, machine) {
+            const tasks = machine.dailyTasks || [];
+            const completedCount = tasks.filter(t => t.checked).length;
+
+            const lockBanner = maintenanceUnlocked
+                ? `<div class="bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+                        <span class="font-bold text-amber-900 flex items-center gap-1.5">
+                            <i data-lucide="unlock" class="w-4 h-4 text-amber-700"></i>
+                            <span>Session unlocked — tap items to check off</span>
+                        </span>
+                        <button type="button" onclick="resetDailyChecksNow()" class="font-extrabold text-amber-800 underline">Reset</button>
+                   </div>`
+                : `<div class="bg-amber-50 border border-amber-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                        <span class="font-semibold text-amber-900">Tap <strong>Maintain Now</strong> above to update hours &amp; check off items.</span>
+                   </div>`;
+
+            const listHtml = tasks.map(task => {
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 border ${task.checked ? 'border-emerald-300 bg-emerald-50/30' : 'border-field-border'} shadow-2xs flex items-start gap-3">
+                        <button type="button" onclick="toggleDailyTask('${task.id}')" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${
+                            task.checked
+                                ? 'bg-emerald-600 border-emerald-600 text-white'
+                                : maintenanceUnlocked
+                                    ? 'border-gray-400 bg-white hover:border-amber-500'
+                                    : 'border-gray-300 bg-gray-100 opacity-75'
+                        }">
+                            ${task.checked ? '<i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>' : ''}
+                        </button>
+
+                        <div class="flex-1 min-w-0" onclick="openDailyDirections('${task.id}')">
+                            <p class="text-sm font-bold leading-snug ${task.checked ? 'line-through text-gray-400' : 'text-gray-900'}">${escapeHtml(task.title)}</p>
+                            ${task.parts ? `<p class="text-xs font-semibold text-amber-700 mt-1">${escapeHtml(task.parts)}</p>` : ''}
+                        </div>
+
+                        <button type="button" onclick="openDailyDirections('${task.id}')" class="p-2 rounded-xl bg-field-bg hover:bg-gray-200 text-gray-600 shrink-0" title="View OEM Steps">
+                            <i data-lucide="info" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Everyday &amp; Pre-Op Checklist</h3>
+                    <span class="text-xs font-extrabold font-mono-num text-slate-800">${completedCount}/${tasks.length} Done</span>
+                </div>
+                ${lockBanner}
+                <div class="space-y-2.5">
+                    ${listHtml || '<p class="text-sm text-gray-500 text-center py-6">No everyday checks configured.</p>'}
+                </div>
+            `;
+        }
+
+        function renderIntervalsTab(container, machine) {
+            if (!machine.intervals || machine.intervals.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-6 border border-field-border text-center space-y-2">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-amber-600 flex items-center justify-center mx-auto">
+                            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-extrabold text-gray-900 text-base">Pre-Op &amp; Seasonal Maintenance</h3>
+                        <p class="text-xs text-gray-500 leading-relaxed">This implement does not track hour intervals. Use the <strong>Everyday</strong> checklist before each use and log any repairs in <strong>Service Log</strong>.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const hasMeter = machine.unit !== 'none';
+            const cardsHtml = machine.intervals.map(intv => {
+                const lastMeter = intv.lastMeter || 0;
+                const dueAt = lastMeter + intv.intervalHours;
+                const remaining = Math.round((dueAt - machine.meter) * 10) / 10;
+                const elapsed = Math.max(0, machine.meter - lastMeter);
+                const pct = hasMeter ? Math.min(100, Math.max(0, Math.round((elapsed / intv.intervalHours) * 100))) : 0;
+                const warnThreshold = Math.max(5, intv.intervalHours * 0.12);
+
+                let statusBadge = hasMeter
+                    ? `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Due in ${remaining} ${formatUnit(machine.unit)}</span>`
+                    : `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${intv.lastDate ? `Last: ${intv.lastDate}` : 'Periodic / Seasonal'}</span>`;
+                let barColor = 'bg-emerald-600';
+                let borderClass = 'border-field-border';
+
+                if (hasMeter && remaining <= 0) {
+                    statusBadge = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">Overdue by ${Math.abs(remaining)} ${formatUnit(machine.unit)}</span>`;
+                    barColor = 'bg-red-500';
+                    borderClass = 'border-red-300';
+                } else if (hasMeter && remaining <= warnThreshold) {
+                    statusBadge = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Due soon (${remaining} ${formatUnit(machine.unit)})</span>`;
+                    barColor = 'bg-amber-500';
+                    borderClass = 'border-amber-300';
+                }
+
+                const subline = hasMeter
+                    ? `Last done: ${lastMeter} ${formatUnit(machine.unit)} ${intv.lastDate ? `(${intv.lastDate})` : ''} &bull; Due @ ${dueAt}`
+                    : `Recommended every ~${intv.intervalHours} hrs of mowing ${intv.lastDate ? `&bull; Last logged: ${intv.lastDate}` : ''}`;
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 border ${borderClass} shadow-2xs space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h4 class="font-extrabold text-sm text-gray-900 leading-snug">${escapeHtml(intv.name)}</h4>
+                                <p class="text-[11px] text-gray-500 font-medium mt-0.5">${subline}</p>
+                            </div>
+                            <div class="shrink-0">${statusBadge}</div>
+                        </div>
+
+                        ${hasMeter ? `<div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                            <div class="h-full ${barColor} rounded-full transition-all" style="width: ${pct}%"></div>
+                        </div>` : ''}
+
+                        ${intv.parts ? `<p class="text-xs font-semibold text-amber-800 bg-amber-50/80 px-2.5 py-1.5 rounded-xl border border-amber-200/60">${escapeHtml(intv.parts)}</p>` : ''}
+
+                        <div class="flex items-center justify-end gap-2 pt-1">
+                            <button type="button" onclick="openIntervalDirections('${intv.id}')" class="px-3.5 py-2 rounded-xl bg-jd-green hover:bg-jd-dark text-white font-bold text-xs flex items-center gap-1.5">
+                                <i data-lucide="clipboard-list" class="w-3.5 h-3.5 text-jd-yellow"></i>
+                                <span>Directions &amp; Log Complete</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Scheduled Service Intervals</h3>
+                    <span class="text-xs font-bold text-gray-400">${machine.intervals.length} Intervals</span>
+                </div>
+                <div class="space-y-2.5">${cardsHtml}</div>
+            `;
+        }
+
+        function renderLogTab(container, machine) {
+            const logs = machine.logs || [];
+            const logsHtml = logs.map(entry => `
+                <div class="bg-white rounded-2xl p-3.5 border border-field-border shadow-2xs space-y-1">
+                    <div class="flex items-start justify-between gap-2">
+                        <h4 class="font-extrabold text-sm text-gray-900">${escapeHtml(entry.title)}</h4>
+                        <span class="text-xs font-extrabold font-mono-num text-amber-800 bg-amber-100 px-2 py-0.5 rounded-lg shrink-0">
+                            ${entry.meter} ${formatUnit(machine.unit)}
+                        </span>
+                    </div>
+                    <p class="text-[11px] font-semibold text-gray-400">${escapeHtml(entry.date || '')}</p>
+                    ${entry.notes ? `<p class="text-xs text-gray-600 pt-1 leading-relaxed">${escapeHtml(entry.notes)}</p>` : ''}
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Maintenance &amp; Repair History</h3>
+                    <button type="button" onclick="openAddLogModal()" class="px-3 py-1.5 rounded-xl bg-jd-green text-white font-bold text-xs flex items-center gap-1 shadow-xs">
+                        <i data-lucide="plus" class="w-3.5 h-3.5 text-jd-yellow"></i>
+                        <span>Log Entry</span>
+                    </button>
+                </div>
+                <div class="space-y-2.5">
+                    ${logsHtml || `
+                        <div class="bg-white rounded-3xl p-6 border border-field-border text-center space-y-2">
+                            <p class="text-sm font-bold text-gray-700">No service entries logged yet</p>
+                            <p class="text-xs text-gray-500">Completed intervals and manual repairs will appear here and sync to your Google Sheet.</p>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function renderSpecsTab(container, machine) {
+            const specs = machine.specs || [];
+            const specsHtml = specs.map(s => `
+                <div class="py-2.5 px-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 border-b border-gray-100 last:border-b-0">
+                    <span class="text-xs font-bold text-gray-500">${escapeHtml(s.label)}</span>
+                    <span class="text-xs font-extrabold text-gray-900 sm:text-right">${escapeHtml(s.value)}</span>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">OEM Capacities, Fluids &amp; Torques</h3>
+                </div>
+                <div class="bg-white rounded-2xl border border-field-border shadow-2xs overflow-hidden">
+                    ${specsHtml || '<p class="text-xs text-gray-500 p-4">No specifications listed.</p>'}
+                </div>
+            `;
+        }
+
+        // ==================== INTERACTIONS & WORKFLOWS ====================
+        function selectMachine(id) {
+            if (activeMachineId === id) return;
+            activeMachineId = id;
+            maintenanceUnlocked = false;
+            saveState(true);
+            render();
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            renderBottomNav();
+            renderActiveTabContent();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openMachineSwitcherModal() {
+            const listEl = document.getElementById('machine-switcher-list');
+            if (!listEl) return;
+
+            listEl.innerHTML = fleet.map(m => {
+                const isActive = m.id === activeMachineId;
+                const { overdueCount, approachingCount } = getMachineAlertSummary(m);
+                const lastServiced = getLastServicedDate(m);
+
+                let statusBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Up to date</span>`;
+                if (overdueCount > 0) {
+                    statusBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">${overdueCount} Overdue</span>`;
+                } else if (approachingCount > 0) {
+                    statusBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${approachingCount} Due Soon</span>`;
+                }
+
+                return `
+                    <button type="button" onclick="selectMachine('${m.id}'); closeModal('machine-switcher-modal');" class="w-full text-left p-3.5 rounded-2xl border transition flex items-center justify-between gap-3 ${
+                        isActive ? 'bg-amber-50/70 border-amber-400 shadow-xs' : 'bg-white border-gray-200 hover:border-gray-300'
+                    }">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
+                                ${getCategoryIcon(m, 'w-5 h-5 text-amber-600')}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="font-extrabold text-sm text-gray-900 truncate">${escapeHtml(m.name)}</p>
+                                <p class="text-xs text-gray-500 font-medium">${m.unit !== 'none' ? `${m.meter} ${formatUnit(m.unit)}` : 'Pre-Op Only'} &bull; Last: ${escapeHtml(lastServiced)}</p>
+                            </div>
+                        </div>
+                        <div class="shrink-0">
+                            ${statusBadge}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            openModal('machine-switcher-modal');
+        }
+
+        function promptMaintainNow() {
+            const machine = getActiveMachine();
+            if (!machine) return;
+
+            if (machine.unit === 'none') {
+                maintenanceUnlocked = true;
+                render();
+                showToast('Checks unlocked');
+                return;
+            }
+
+            const labelEl = document.getElementById('maintain-meter-label');
+            const inputEl = document.getElementById('maintain-meter-input');
+            const syncNote = document.getElementById('maintain-sync-note');
+
+            if (labelEl) labelEl.textContent = machine.unit === 'tanks' ? 'Current Fuel Tanks' : 'Current Engine / PTO Hours';
+            if (inputEl) inputEl.value = machine.meter;
+            if (syncNote) {
+                if (machine.id === 'jd_4066hd' && fleet.some(m => m.id === 'jd_440r')) {
+                    syncNote.classList.remove('hidden');
+                } else {
+                    syncNote.classList.add('hidden');
+                }
+            }
+
+            openModal('maintain-prompt-modal');
+            setTimeout(() => {
+                if (inputEl) {
+                    inputEl.focus();
+                    inputEl.select();
+                }
+            }, 60);
+        }
+
+        function confirmMaintainNow() {
+            const machine = getActiveMachine();
+            const inputEl = document.getElementById('maintain-meter-input');
+            if (!machine || !inputEl) return;
+
+            const newVal = parseFloat(inputEl.value);
+            if (!isNaN(newVal) && newVal >= 0) {
+                machine.meter = Math.round(newVal * 10) / 10;
+                if (machine.id === 'jd_4066hd') {
+                    const loader = fleet.find(m => m.id === 'jd_440r');
+                    if (loader) loader.meter = machine.meter;
+                }
+            }
+
+            maintenanceUnlocked = true;
+            closeModal('maintain-prompt-modal');
+            saveState();
+            render();
+            showToast(`Updated to ${machine.meter} ${formatUnit(machine.unit)} — checks unlocked`);
+        }
+
+        function lockMaintenance() {
+            maintenanceUnlocked = false;
+            render();
+            showToast('Maintenance session locked');
+        }
+
+        function toggleDailyTask(taskId) {
+            const machine = getActiveMachine();
+            if (!machine) return;
+
+            if (!maintenanceUnlocked) {
+                promptMaintainNow();
+                return;
+            }
+
+            const task = (machine.dailyTasks || []).find(t => t.id === taskId);
+            if (!task) return;
+
+            task.checked = !task.checked;
+            if (task.checked) {
+                machine.lastServicedDate = todayStr();
+            }
+            saveState();
+            render();
+        }
+
+        function resetDailyChecksNow() {
+            const machine = getActiveMachine();
+            if (!machine) return;
+            (machine.dailyTasks || []).forEach(t => { t.checked = false; });
+            saveState();
+            render();
+            showToast('Daily checks reset');
+        }
+
+        function openDailyDirections(taskId) {
+            const machine = getActiveMachine();
+            if (!machine) return;
+            const task = (machine.dailyTasks || []).find(t => t.id === taskId);
+            if (!task) return;
+
+            activeDirectionContext = { type: 'daily', id: task.id };
+
+            document.getElementById('dir-modal-badge').textContent = 'Everyday / Pre-Op Check';
+            document.getElementById('dir-modal-title').textContent = task.title;
+            document.getElementById('dir-modal-parts').textContent = task.parts || '';
+
+            const stepsEl = document.getElementById('dir-modal-steps');
+            const steps = task.steps && task.steps.length ? task.steps : ['Inspect component per OEM Operator\'s Manual and verify proper operation.'];
+            stepsEl.innerHTML = steps.map((st, idx) => `
+                <li class="flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                    <span class="leading-relaxed">${escapeHtml(st)}</span>
+                </li>
+            `).join('');
+
+            document.getElementById('dir-modal-complete-box').classList.add('hidden');
+            openModal('directions-modal');
+        }
+
+        function openIntervalDirections(intervalId) {
+            const machine = getActiveMachine();
+            if (!machine) return;
+            const intv = (machine.intervals || []).find(i => i.id === intervalId);
+            if (!intv) return;
+
+            activeDirectionContext = { type: 'interval', id: intv.id };
+
+            document.getElementById('dir-modal-badge').textContent = `Every ${intv.intervalHours} ${formatUnit(machine.unit)} Service`;
+            document.getElementById('dir-modal-title').textContent = intv.name;
+            document.getElementById('dir-modal-parts').textContent = intv.parts || '';
+
+            const stepsEl = document.getElementById('dir-modal-steps');
+            const steps = intv.steps && intv.steps.length ? intv.steps : ['Perform scheduled service per Operator\'s Manual.'];
+            stepsEl.innerHTML = steps.map((st, idx) => `
+                <li class="flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                    <span class="leading-relaxed">${escapeHtml(st)}</span>
+                </li>
+            `).join('');
+
+            const completeBox = document.getElementById('dir-modal-complete-box');
+            completeBox.classList.remove('hidden');
+            document.getElementById('dir-complete-meter').value = machine.meter;
+            document.getElementById('dir-complete-date').value = todayStr();
+            document.getElementById('dir-complete-notes').value = intv.parts || '';
+
+            openModal('directions-modal');
+        }
+
+        function submitIntervalCompletion() {
+            const machine = getActiveMachine();
+            if (!machine || !activeDirectionContext || activeDirectionContext.type !== 'interval') return;
+
+            const intv = (machine.intervals || []).find(i => i.id === activeDirectionContext.id);
+            if (!intv) return;
+
+            const meterVal = parseFloat(document.getElementById('dir-complete-meter').value);
+            const dateVal = document.getElementById('dir-complete-date').value || todayStr();
+            const notesVal = document.getElementById('dir-complete-notes').value.trim();
+
+            const finalMeter = !isNaN(meterVal) && meterVal >= 0 ? Math.round(meterVal * 10) / 10 : machine.meter;
+            if (finalMeter > machine.meter) {
+                machine.meter = finalMeter;
+                if (machine.id === 'jd_4066hd') {
+                    const loader = fleet.find(m => m.id === 'jd_440r');
+                    if (loader && finalMeter > loader.meter) loader.meter = finalMeter;
+                }
+            }
+
+            intv.lastMeter = finalMeter;
+            intv.lastDate = dateVal;
+            machine.lastServicedDate = dateVal;
+
+            machine.logs = machine.logs || [];
+            machine.logs.unshift({
+                id: 'log_' + Date.now(),
+                title: intv.name,
+                meter: finalMeter,
+                date: dateVal,
+                notes: notesVal
+            });
+
+            closeModal('directions-modal');
+            saveState();
+            render();
+            showToast(`Logged ${intv.name} @ ${finalMeter} ${formatUnit(machine.unit)}`);
+        }
+
+        // ==================== AD-HOC LOG & NEW MACHINE ====================
+        function openAddLogModal() {
+            const machine = getActiveMachine();
+            if (!machine) return;
+            document.getElementById('new-log-title').value = '';
+            document.getElementById('new-log-meter').value = machine.meter;
+            document.getElementById('new-log-date').value = todayStr();
+            document.getElementById('new-log-notes').value = '';
+            openModal('add-log-modal');
+        }
+
+        function submitNewLogEntry() {
+            const machine = getActiveMachine();
+            if (!machine) return;
+
+            const title = document.getElementById('new-log-title').value.trim();
+            if (!title) {
+                showToast('Please enter a service description');
+                return;
+            }
+
+            const meterVal = parseFloat(document.getElementById('new-log-meter').value);
+            const dateVal = document.getElementById('new-log-date').value || todayStr();
+            const notesVal = document.getElementById('new-log-notes').value.trim();
+
+            const finalMeter = !isNaN(meterVal) && meterVal >= 0 ? Math.round(meterVal * 10) / 10 : machine.meter;
+            if (finalMeter > machine.meter) {
+                machine.meter = finalMeter;
+            }
+            machine.lastServicedDate = dateVal;
+
+            machine.logs = machine.logs || [];
+            machine.logs.unshift({
+                id: 'log_' + Date.now(),
+                title,
+                meter: finalMeter,
+                date: dateVal,
+                notes: notesVal
+            });
+
+            closeModal('add-log-modal');
+            saveState();
+            render();
+            showToast('Service entry saved to log');
+        }
+
+        function openAddMachineModal() {
+            document.getElementById('new-machine-name').value = '';
+            document.getElementById('new-machine-meter').value = '0';
+            openModal('add-machine-modal');
+        }
+
+        function submitNewMachine() {
+            const name = document.getElementById('new-machine-name').value.trim();
+            const type = document.getElementById('new-machine-type').value;
+            const unit = document.getElementById('new-machine-unit').value;
+            const meter = parseFloat(document.getElementById('new-machine-meter').value) || 0;
+
+            if (!name) {
+                showToast('Enter a machine name');
+                return;
+            }
+
+            const id = 'custom_' + Date.now();
+            const newMachine = {
+                id,
+                name,
+                type,
+                unit,
+                meter,
+                lastServicedDate: '',
+                dailyTasks: [
+                    {
+                        id: id + '_d1',
+                        title: 'Pre-operation visual & fluid inspection',
+                        parts: 'Check fluids, guards, fasteners, and safety controls',
+                        checked: false,
+                        steps: [
+                            'Inspect machine before starting for loose bolts, fluid leaks, and damaged guards.',
+                            'Check engine oil, fuel, and hydraulic levels per Owner\'s Manual.'
+                        ]
+                    }
+                ],
+                intervals: unit !== 'none' ? [
+                    {
+                        id: id + '_i50',
+                        name: `Every 50 ${formatUnit(unit)} Service`,
+                        intervalHours: 50,
+                        lastMeter: meter,
+                        lastDate: '',
+                        parts: 'Oil, filter & lubrication check',
+                        steps: [
+                            'Change oil/filters and lubricate all grease points per Owner\'s Manual.'
+                        ]
+                    }
+                ] : [],
+                specs: [
+                    { label: 'Equipment Type', value: type },
+                    { label: 'Tracking Mode', value: unit === 'none' ? 'Pre-Op Checks Only' : `Tracked by ${unit}` }
+                ],
+                logs: []
+            };
+
+            fleet.push(newMachine);
+            activeMachineId = id;
+            maintenanceUnlocked = false;
+            closeModal('add-machine-modal');
+            saveState();
+            render();
+            showToast(`Added ${name}`);
+        }
+
+        // ==================== MACHINE & APP SETTINGS ====================
+        function openMachineSettingsModal() {
+            const machine = getActiveMachine();
+            if (!machine) return;
+
+            document.getElementById('machine-settings-title').textContent = `${machine.name} Settings`;
+            const body = document.getElementById('machine-settings-body');
+
+            let extraHtml = '';
+            if (machine.id === 'jd_4066hd') {
+                const tc = machine.tireConfig || {
+                    frontSize: '31.5x13.00-16.5 (10PR R4)',
+                    frontPsi: 30,
+                    rearSize: '16.9-24 (8PR R4)',
+                    rearPsi: 28,
+                    liquidBallast: false
+                };
+                extraHtml = `
+                    <div class="bg-field-bg rounded-2xl p-4 border border-field-border space-y-3">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Tractor Tire &amp; Ballast Setup</h3>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-500 mb-1">Front Tire Size</label>
+                                <input type="text" id="cfg-front-size" value="${escapeHtml(tc.frontSize)}" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-500 mb-1">Front PSI</label>
+                                <input type="number" id="cfg-front-psi" value="${tc.frontPsi}" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-mono-num font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-500 mb-1">Rear Tire Size</label>
+                                <input type="text" id="cfg-rear-size" value="${escapeHtml(tc.rearSize)}" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-500 mb-1">Rear PSI</label>
+                                <input type="number" id="cfg-rear-psi" value="${tc.rearPsi}" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-mono-num font-bold">
+                            </div>
+                        </div>
+                        <button type="button" onclick="save4066TireConfig()" class="w-full py-2.5 rounded-xl bg-jd-green text-white font-bold text-xs">Save Tire Settings</button>
+                    </div>
+                `;
+            } else if (machine.id === 'jd_440r') {
+                extraHtml = `
+                    <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200 space-y-2">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-800">440R Non Self-Leveling Spec</h3>
+                        <p class="text-xs text-gray-700">Refresh your saved 440R Loader with the 16-zerk Non Self-Leveling manual specs while keeping your hours and logs.</p>
+                        <button type="button" onclick="refresh440RToNSL()" class="w-full py-2.5 rounded-xl bg-jd-green text-white font-bold text-xs">Sync NSL 440R Manual</button>
+                    </div>
+                `;
+            }
+
+            body.innerHTML = `
+                ${extraHtml}
+
+                <div class="bg-field-bg rounded-2xl p-4 border border-field-border space-y-3">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Add Custom Everyday Check</h3>
+                    <input type="text" id="custom-daily-title" placeholder="e.g. Check hydraulic quick couplers" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-xs font-semibold">
+                    <input type="text" id="custom-daily-parts" placeholder="Optional fluid, grease, or torque note" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-xs">
+                    <button type="button" onclick="addCustomDailyTask()" class="w-full py-2.5 rounded-xl bg-gray-900 text-white font-bold text-xs">Add Check Item</button>
+                </div>
+
+                ${fleet.length > 1 ? `
+                    <div class="pt-2">
+                        <button type="button" onclick="deleteActiveMachine()" class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs border border-red-200">
+                            Remove ${escapeHtml(machine.name)} from Fleet
+                        </button>
+                    </div>
+                ` : ''}
+            `;
+
+            openModal('machine-settings-modal');
+        }
+
+        function save4066TireConfig() {
+            const machine = getActiveMachine();
+            if (!machine || machine.id !== 'jd_4066hd') return;
+
+            const frontSize = document.getElementById('cfg-front-size').value.trim();
+            const frontPsi = parseInt(document.getElementById('cfg-front-psi').value, 10) || 30;
+            const rearSize = document.getElementById('cfg-rear-size').value.trim();
+            const rearPsi = parseInt(document.getElementById('cfg-rear-psi').value, 10) || 28;
+
+            machine.tireConfig = { frontSize, frontPsi, rearSize, rearPsi, liquidBallast: false };
+
+            const tireTask = (machine.dailyTasks || []).find(t => t.id === 'jd4066_d6');
+            if (tireTask) {
+                tireTask.parts = `Front: ${frontSize} @ ${frontPsi} psi | Rear: ${rearSize} @ ${rearPsi} psi | Lugs: 140 N·m (103 lb-ft)`;
+            }
+
+            closeModal('machine-settings-modal');
+            saveState();
+            render();
+            showToast('Tire configuration updated');
+        }
+
+        function refresh440RToNSL() {
+            const idx = fleet.findIndex(m => m.id === 'jd_440r');
+            if (idx === -1) return;
+            const existing = fleet[idx];
+            const fresh = getDefault440RLoader(existing.meter);
+            fresh.logs = existing.logs || [];
+            fresh.lastServicedDate = existing.lastServicedDate || '';
+            fleet[idx] = fresh;
+            closeModal('machine-settings-modal');
+            saveState();
+            render();
+            showToast('Synced 440R Non Self-Leveling specs');
+        }
+
+        function refreshAllOemManuals() {
+            const defaultsMap = {
+                jd_4066hd: getDefault4066HD(),
+                jd_440r: getDefault440RLoader(0),
+                jd_rc6m: getDefaultRC6M(),
+                wm_wc68: getDefaultWC68Chipper()
+            };
+
+            fleet = fleet.map(existing => {
+                const fresh = defaultsMap[existing.id];
+                if (!fresh) return existing;
+
+                const oldDailyMap = new Map((existing.dailyTasks || []).map(t => [t.id, t.checked]));
+                fresh.dailyTasks = fresh.dailyTasks.map(t => ({
+                    ...t,
+                    checked: oldDailyMap.get(t.id) || false
+                }));
+
+                const oldIntvMap = new Map((existing.intervals || []).map(i => [i.id, i]));
+                fresh.intervals = fresh.intervals.map(i => {
+                    const prev = oldIntvMap.get(i.id);
+                    return prev ? { ...i, lastMeter: prev.lastMeter ?? existing.meter, lastDate: prev.lastDate || '' } : i;
+                });
+
+                fresh.meter = existing.meter;
+                fresh.logs = existing.logs || [];
+                fresh.lastServicedDate = existing.lastServicedDate || '';
+                if (existing.tireConfig) fresh.tireConfig = existing.tireConfig;
+                return fresh;
+            });
+
+            saveState();
+            render();
+            closeModal('app-settings-modal');
+            showToast('Full OEM manual tasks synced (hours & logs kept)');
+        }
+
+        function addCustomDailyTask() {
+            const machine = getActiveMachine();
+            if (!machine) return;
+            const title = document.getElementById('custom-daily-title').value.trim();
+            const parts = document.getElementById('custom-daily-parts').value.trim();
+            if (!title) {
+                showToast('Enter a check item description');
+                return;
+            }
+            machine.dailyTasks = machine.dailyTasks || [];
+            machine.dailyTasks.push({
+                id: 'dt_' + Date.now(),
+                title,
+                parts,
+                checked: false,
+                steps: [parts || 'Inspect and verify condition prior to operation.']
+            });
+            closeModal('machine-settings-modal');
+            saveState();
+            render();
+            showToast('Added custom daily check');
+        }
+
+        function deleteActiveMachine() {
+            if (fleet.length <= 1) {
+                showToast('Cannot delete the only machine in fleet');
+                return;
+            }
+            const machine = getActiveMachine();
+            fleet = fleet.filter(m => m.id !== machine.id);
+            activeMachineId = fleet[0].id;
+            maintenanceUnlocked = false;
+            closeModal('machine-settings-modal');
+            saveState();
+            render();
+            showToast(`Removed ${machine.name}`);
+        }
+
+        // ==================== GOOGLE DRIVE SPREADSHEET SYNC ====================
+        const APPS_SCRIPT_TEMPLATE = `function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var rawSheet = ss.getSheetByName('Raw_Fleet_Data');
+  if (!rawSheet) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'empty' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  var jsonStr = rawSheet.getRange('A1').getValue();
+  return ContentService.createTextOutput(jsonStr || JSON.stringify({ status: 'empty' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    // 1. Raw JSON Backup Tab (for full device restore)
+    var rawSheet = ss.getSheetByName('Raw_Fleet_Data') || ss.insertSheet('Raw_Fleet_Data');
+    rawSheet.clear();
+    rawSheet.getRange('A1').setValue(JSON.stringify(payload));
+    rawSheet.getRange('A2').setValue('Last Synced: ' + new Date().toISOString());
+
+    // 2. Fleet Overview Tab
+    var overviewSheet = ss.getSheetByName('Fleet Overview') || ss.insertSheet('Fleet Overview');
+    overviewSheet.clear();
+    overviewSheet.appendRow(['Machine ID', 'Equipment Name', 'Category', 'Current Meter', 'Unit', 'Last Serviced', 'Daily Checks Done']);
+    (payload.fleet || []).forEach(function(m) {
+      var doneCount = (m.dailyTasks || []).filter(function(t) { return t.checked; }).length;
+      var totalCount = (m.dailyTasks || []).length;
+      overviewSheet.appendRow([
+        m.id,
+        m.name,
+        m.type,
+        m.meter,
+        m.unit,
+        m.lastServicedDate || 'None yet',
+        doneCount + ' / ' + totalCount
+      ]);
+    });
+
+    // 3. Readable Service Logs Tab
+    var logsSheet = ss.getSheetByName('Service Logs') || ss.insertSheet('Service Logs');
+    logsSheet.clear();
+    logsSheet.appendRow(['Date', 'Machine', 'Meter / Hours', 'Service / Repair Performed', 'Parts, Fluids & Notes']);
+    var allRows = [];
+    (payload.fleet || []).forEach(function(m) {
+      (m.logs || []).forEach(function(l) {
+        allRows.push([
+          l.date || '',
+          m.name,
+          l.meter + (m.unit && m.unit !== 'none' ? ' ' + m.unit : ''),
+          l.title || '',
+          l.notes || ''
+        ]);
+      });
+    });
+    allRows.sort(function(a, b) { return String(b[0]).localeCompare(String(a[0])); });
+    allRows.forEach(function(r) { logsSheet.appendRow(r); });
+
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', syncedAt: new Date().toISOString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+        function openAppSettingsModal() {
+            const urlInput = document.getElementById('gsheet-url-input');
+            const statusPill = document.getElementById('gsheet-status-pill');
+            if (urlInput) urlInput.value = googleSheetUrl || '';
+            if (statusPill) {
+                if (googleSheetUrl) {
+                    statusPill.textContent = 'Connected';
+                    statusPill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+                } else {
+                    statusPill.textContent = 'Not Connected';
+                    statusPill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600';
+                }
+            }
+            openModal('app-settings-modal');
+        }
+
+        function saveGoogleSheetUrl() {
+            const urlInput = document.getElementById('gsheet-url-input');
+            if (!urlInput) return;
+            const val = urlInput.value.trim();
+            if (val && !val.startsWith('https://script.google.com/')) {
+                showToast('URL should start with https://script.google.com/');
+                return;
+            }
+            googleSheetUrl = val;
+            saveState(true);
+            openAppSettingsModal();
+            if (googleSheetUrl) {
+                syncToGoogleSheet(false);
+            } else {
+                showToast('Google Sheet disconnected');
+            }
+        }
+
+        function copyAppsScriptCode() {
+            const ta = document.createElement('textarea');
+            ta.value = APPS_SCRIPT_TEMPLATE;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Apps Script copied! Paste into Extensions → Apps Script');
+            } catch (e) {
+                showToast('Copy failed — please select and copy manually');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function handleHeaderSyncClick() {
+            if (!googleSheetUrl) {
+                openAppSettingsModal();
+                showToast('Paste your Google Sheet Web App URL to sync');
+                return;
+            }
+            syncToGoogleSheet(false);
+        }
+
+        async function syncToGoogleSheet(silent = false) {
+            if (!googleSheetUrl) return;
+            const icon = document.getElementById('header-sync-icon');
+            if (icon) icon.classList.add('animate-spin');
+
+            try {
+                await fetch(googleSheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        app: 'IronLog',
+                        version: 1,
+                        exportedAt: new Date().toISOString(),
+                        activeMachineId,
+                        fleet
+                    })
+                });
+                if (!silent) showToast('Synced to Google Sheet');
+            } catch (err) {
+                console.error('Google Sheet sync error:', err);
+                if (!silent) showToast('Sync failed — check connection');
+            } finally {
+                if (icon) icon.classList.remove('animate-spin');
+            }
+        }
+
+        async function pullFromGoogleSheet() {
+            if (!googleSheetUrl) {
+                showToast('Enter Google Sheet Web App URL first');
+                return;
+            }
+            const icon = document.getElementById('header-sync-icon');
+            if (icon) icon.classList.add('animate-spin');
+
+            try {
+                const res = await fetch(googleSheetUrl);
+                const data = await res.json();
+                if (data && Array.isArray(data.fleet) && data.fleet.length > 0) {
+                    fleet = data.fleet;
+                    activeMachineId = data.activeMachineId || fleet[0].id;
+                    maintenanceUnlocked = false;
+                    saveState(true);
+                    render();
+                    closeModal('app-settings-modal');
+                    showToast('Restored fleet from Google Sheet');
+                } else {
+                    showToast('No saved fleet found in Sheet yet');
+                }
+            } catch (err) {
+                console.error('Pull error:', err);
+                showToast('Could not read Sheet — check Web App permissions');
+            } finally {
+                if (icon) icon.classList.remove('animate-spin');
+            }
+        }
+
+        // ==================== LOCAL JSON & CSV BACKUPS ====================
+        function exportBackupJson() {
+            const payload = JSON.stringify({
+                app: 'IronLog',
+                exportedAt: new Date().toISOString(),
+                activeMachineId,
+                fleet
+            }, null, 2);
+            const blob = new Blob([payload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ironlog-fleet-backup-${todayStr()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON backup downloaded');
+        }
+
+        function exportLogsCsv() {
+            const rows = [['Date', 'Machine', 'Meter', 'Unit', 'Service / Repair', 'Notes']];
+            fleet.forEach(m => {
+                (m.logs || []).forEach(l => {
+                    rows.push([
+                        l.date || '',
+                        m.name,
+                        l.meter,
+                        m.unit,
+                        l.title || '',
+                        l.notes || ''
+                    ]);
+                });
+            });
+            const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ironlog-service-history-${todayStr()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV maintenance log downloaded');
+        }
+
+        function importBackupJson(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.fleet) && parsed.fleet.length > 0) {
+                        fleet = parsed.fleet;
+                        activeMachineId = parsed.activeMachineId || fleet[0].id;
+                        maintenanceUnlocked = false;
+                        saveState();
+                        render();
+                        closeModal('app-settings-modal');
+                        showToast('Fleet backup restored');
+                    } else {
+                        showToast('Invalid IronLog backup file');
+                    }
+                } catch (err) {
+                    showToast('Could not parse backup JSON');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // ==================== INITIALIZATION ====================
+        window.onload = function() {
+            loadState();
+            render();
+        };
+    </script>
+</body>
+</html>
