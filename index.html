@@ -4,7 +4,96 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#1E293B">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="IronLog">
     <title>IronLog — Equipment & Fleet Maintenance Tracker</title>
+
+    <!-- PWA App Icon & Dynamic Manifest Setup -->
+    <link id="pwa-apple-icon" rel="apple-touch-icon">
+    <link id="pwa-favicon" rel="icon" type="image/svg+xml">
+    <script>
+        (function setupPWA() {
+            const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#1E293B"/><rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="#F59E0B" stroke-width="18"/><g fill="none" stroke="#F59E0B" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><path d="M128 310h190l24-86H198l-22 44h-48z"/><path d="M214 224v-68h98l26 68"/><circle cx="164" cy="346" r="42" fill="#1E293B"/><circle cx="332" cy="330" r="62" fill="#1E293B"/><circle cx="332" cy="330" r="20" fill="#F59E0B"/></g></svg>`;
+            const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+            const fav = document.getElementById('pwa-favicon');
+            const apple = document.getElementById('pwa-apple-icon');
+            if (fav) fav.href = iconDataUrl;
+            if (apple) apple.href = iconDataUrl;
+
+            // Convert SVG icon to crisp 192x192 and 512x512 PNGs via canvas so Android Chrome WebAPK installer always accepts it
+            const img = new Image();
+            img.onload = function() {
+                function makePng(size) {
+                    const c = document.createElement('canvas');
+                    c.width = size;
+                    c.height = size;
+                    const ctx = c.getContext('2d');
+                    ctx.drawImage(img, 0, 0, size, size);
+                    return c.toDataURL('image/png');
+                }
+                const png192 = makePng(192);
+                const png512 = makePng(512);
+                if (apple) apple.href = png192;
+
+                const baseUrl = window.location.href.split('#')[0].split('?')[0];
+                const manifest = {
+                    name: 'IronLog — Fleet Maintenance',
+                    short_name: 'IronLog',
+                    description: 'Equipment & Implement Maintenance Tracker',
+                    start_url: baseUrl,
+                    scope: baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1),
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    background_color: '#F1F5F9',
+                    theme_color: '#1E293B',
+                    icons: [
+                        { src: png192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                        { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = URL.createObjectURL(manifestBlob);
+                document.head.appendChild(manifestLink);
+            };
+            img.src = iconDataUrl;
+
+            // Register lightweight Service Worker (when served over HTTPS) so Chrome grants full PWA installability
+            if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+                const swCode = `
+                    const CACHE_NAME = 'ironlog-pwa-v1';
+                    self.addEventListener('install', (e) => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('activate', (e) => {
+                        e.waitUntil(self.clients.claim());
+                    });
+                    self.addEventListener('fetch', (e) => {
+                        if (e.request.method !== 'GET') return;
+                        e.respondWith(
+                            fetch(e.request)
+                                .then((res) => {
+                                    const copy = res.clone();
+                                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy)).catch(() => {});
+                                    return res;
+                                })
+                                .catch(() => caches.match(e.request))
+                        );
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                } catch (err) {}
+            }
+        })();
+    </script>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
