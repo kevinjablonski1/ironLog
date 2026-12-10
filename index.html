@@ -774,7 +774,7 @@
         // ==================== CONSTANTS & STATE ====================
         const STORAGE_KEY = 'jd4066hd_pixel_maint_v1';
         const GSHEET_URL_KEY = 'jd4066hd_gsheet_webapp_url_v1';
-        const OEM_SCHEMA_VERSION = '2026.12.20';
+        const OEM_SCHEMA_VERSION = '2026.12.23';
 
         let appState = {
             schemaVersion: OEM_SCHEMA_VERSION,
@@ -819,6 +819,7 @@
                     { label: 'MFWD Heavy-Duty Front Axle Oil', value: '8.0 L (8.5 qt) — Tractor Hydraulic/Axle Oil (JDM J20C or J20D; e.g. JD Hy-Gard). Note: Standard 4M axle is 5.5 L (5.8 qt); Heavy-Duty axle is 8.0 L (8.5 qt).' },
                     { label: 'Engine Coolant', value: '6.4 L (6.8 qt) Open-Station / 7.6 L (8.0 qt) Cab — 50/50 Nitrite-Free Ethylene Glycol Heavy-Duty Diesel Coolant (ASTM D6210; e.g. JD Cool-Gard II). Test annually with coolant strips to maintain 6-yr / 6,000-hr interval.' },
                     { label: 'OEM Filter Kit (LVA21039 / TA25765)', value: 'Engine Oil: M806419 • Hydrostatic Trans: LVA10419 • Hydraulic/Trans: RE45864 • Primary Fuel: MIU802421 • Final Fuel: MIU803127 • Primary Air: RE68048 • Secondary Air: RE68049.' },
+                    { label: 'DPF (Final Tier 4)', value: 'Diesel Particulate Filter: MIU802216 — No recurring calendar service; dash prompts ash service around 3,000+ hrs.' },
                     { label: 'Chassis Grease', value: 'NLGI Grade #2 GC-LB Polyurea or Lithium-Complex EP Grease (ISO-L-X-BDHB 2). PTFE Synthetic Multi-Use Lubricant (e.g. Super Lube) for 3-pt hitch balls & drawbar.' },
                     { label: 'Wheel Lug Bolt Torque', value: 'Front: 140 N·m (103 lb-ft) • Rear: 245–318 N·m (181–235 lb-ft).' }
                 ],
@@ -920,29 +921,42 @@
                     },
                     {
                         id: 'jd4066_i200',
-                        title: 'Every 200 Hours (or Annually) — Alternator/Fan Belt & Wheel Torque',
-                        summary: 'Inspect/adjust alternator & fan belt (9 mm / 3/8" deflection), check air restriction light, re-torque wheel bolts & test safety interlocks.',
+                        title: 'Every 200 Hours — Alternator/Fan Belt & Air Restriction',
+                        summary: 'Inspect/adjust alternator & fan belt (9 mm / 3/8" deflection), verify air restriction light & safety interlocks. Hours only.',
                         intervalHours: 200,
-                        intervalDays: 365,
+                        intervalDays: null,
                         lastDoneMeter: 0,
                         lastDoneDate: '',
                         photos: [],
-                        steps: '1. Inspect alternator/fan belt for cracks, glazing, or fraying and check fan blades for damage. Verify belt tension (~9 mm / 3/8 in deflection) and adjust if needed.\n2. Verify the air restriction indicator light operates properly.\n3. Torque front wheel lug bolts to 140 N·m (103 lb-ft) and rear wheel lug bolts to 245–318 N·m (181–235 lb-ft) in a star pattern.\n4. Verify neutral start and seat safety interlocks (engine must not crank with PTO on or pedals depressed).',
+                        steps: '1. Inspect alternator/fan belt for cracks, glazing, or fraying and check fan blades for damage. Verify belt tension (~9 mm / 3/8 in deflection) and adjust if needed.\n2. Verify the air restriction indicator light operates properly.\n3. Verify neutral start and seat safety interlocks (engine must not crank with PTO on or pedals depressed).',
                         parts: 'Replacement alternator/fan belt (only if worn or cracked)',
-                        tools: '1/2" torque wrench, metric sockets/wrenches, flashlight'
+                        tools: 'Metric sockets/wrenches, flashlight'
                     },
                     {
                         id: 'jd4066_i400',
-                        title: 'Every 400 Hours (or Annually) — Oil, Filters & Air/Coolant Check',
-                        summary: 'Engine oil (5.3 L) & filter, hydraulic/trans filters, primary & final fuel filters, blow out outer air filter, test coolant strips.',
+                        title: 'Every 400 Hours (or Annually) — Engine Oil, Fuel, Air & Annual Checks',
+                        summary: 'Engine oil (5.3 L) & filter, fuel filters & tank water drain, blow out outer air filter, coolant strips, hoses/clamps & wheel lug torque.',
                         intervalHours: 400,
                         intervalDays: 365,
                         lastDoneMeter: 0,
                         lastDoneDate: '',
                         photos: [],
-                        steps: '1. Warm engine 5 min, shut off, drain engine oil, replace engine oil filter, refill 5.3 L (5.6 qt) and check dipstick after running.\n2. Replace hydrostatic transmission filter (LVA10419) and hydraulic/transmission filter (RE45864); pre-lubricate gaskets.\n3. Replace primary (MIU802421) & final (MIU803127) fuel filters; turn key ON to prime electric lift pump before cranking.\n4. Remove outer primary air filter element (RE68048) and gently blow out from inside-out (≤30 psi). Do NOT remove or blow out inner safety element unless replacing.\n5. Test engine coolant annually with coolant test strips (required to maintain the 6-year / 6,000-hr coolant life).',
-                        parts: '• Engine Oil: 5.3 L (5.6 qt) SAE 15W-40 or 10W-30 API CJ-4/CK-4 Diesel Oil (e.g. JD Plus-50 II)\n• Filter Kit LVA21039 (or TA25765) — Engine Oil: M806419, Hydro Trans: LVA10419, Hyd/Trans: RE45864, Primary Fuel: MIU802421, Final Fuel: MIU803127\n• Coolant Test Strips',
-                        tools: 'Drain pan (8+ qt), oil filter wrench, metric socket set, compressed air (≤30 psi), shop rags'
+                        steps: 'Note: 400-hr/annual engine oil interval applies to L00001+ serial numbers using JD Plus-50 II (earlier manuals list 200 hrs/annually).\n1. Warm engine 5 min, shut off, drain engine oil, replace engine oil filter (M806419), refill 5.3 L (5.6 qt) and check dipstick after running.\n2. Drain water/sediment from fuel tank, replace primary (MIU802421) & final (MIU803127) fuel filters, and turn key ON to prime electric lift pump before cranking.\n3. Remove outer primary air filter element (RE68048) and gently blow out from inside-out (≤30 psi). Do NOT remove or blow out inner safety element unless replacing.\n4. Test engine coolant with test strips (maintains 6-yr / 6,000-hr coolant life).\n5. Inspect coolant, hydraulic, and air-intake hoses & clamps; re-torque wheel lug bolts (Front: 103 lb-ft • Rear: 181–235 lb-ft).',
+                        parts: '• Engine Oil: 5.3 L (5.6 qt) SAE 15W-40 or 10W-30 API CJ-4/CK-4 Diesel Oil (e.g. JD Plus-50 II)\n• Engine Oil Filter: M806419\n• Primary Fuel Filter: MIU802421 • Final Fuel Filter: MIU803127\n• Coolant Test Strips',
+                        tools: 'Drain pan (8+ qt), oil filter wrench, 1/2" torque wrench, metric socket set, compressed air (≤30 psi), shop rags'
+                    },
+                    {
+                        id: 'jd4066_i400_hyd',
+                        title: 'Every 400 Hours — Hydraulic & Transmission Filters',
+                        summary: 'Replace hydrostatic transmission filter (LVA10419) & hydraulic/transmission filter (RE45864). Hours only (not annual).',
+                        intervalHours: 400,
+                        intervalDays: null,
+                        lastDoneMeter: 0,
+                        lastDoneDate: '',
+                        photos: [],
+                        steps: '1. Park on level ground, lower loader & 3-point hitch, and shut off engine.\n2. Place a drain pan under the filters and remove the hydrostatic transmission filter (LVA10419) and hydraulic/transmission filter (RE45864).\n3. Clean mounting bases, pre-lubricate new filter gaskets with clean JD Low Viscosity Hy-Gard (JDM J20D), and install per filter torque specs.\n4. Start tractor, cycle steering, loader, and 3-point hitch, check for leaks, and top off hydraulic sump via dipstick if needed.',
+                        parts: '• Hydrostatic Transmission Filter: LVA10419\n• Hydraulic/Transmission Filter: RE45864\n• Top-off fluid: JD Low Viscosity Hy-Gard (JDM J20D)',
+                        tools: 'Drain pan, filter wrench, shop rags, funnel'
                     },
                     {
                         id: 'jd4066_i600',
@@ -1193,16 +1207,29 @@
                     },
                     {
                         id: 'jdrc6m_iAnnual',
-                        title: 'Annually / Seasonal — Change Gearbox Oil & Slip Clutch',
-                        summary: 'Drain & refill API GL-5 80W-90 gearbox oil; loosen & slip clutch discs before mowing season.',
-                        intervalHours: 100,
+                        title: 'Annually / Pre-Season — Slip Clutch Maintenance',
+                        summary: 'Loosen springs, slip friction discs briefly at low idle to break rust free, and re-torque before mowing season.',
+                        intervalHours: null,
                         intervalDays: 365,
                         lastDoneMeter: 0,
                         lastDoneDate: '',
                         photos: [],
-                        steps: '1. Drain/suction old gearbox oil and refill to check plug with API GL-5 SAE 80W-90 gear oil.\n2. Mark slip clutch discs with chalk, loosen clutch spring bolts evenly, engage PTO briefly at low idle to slip discs free of rust, then re-tighten springs to OEM compressed length.',
+                        steps: '1. Mark slip clutch discs and hub with chalk.\n2. Loosen clutch spring bolts evenly to relieve tension.\n3. Engage PTO briefly at low idle to slip discs free of rust/glazing, then shut down.\n4. Re-tighten spring bolts evenly to OEM compressed spring length.',
+                        parts: 'Replacement slip clutch friction discs (only if worn or cracked)',
+                        tools: 'Metric wrenches, chalk/marker, tape measure or caliper'
+                    },
+                    {
+                        id: 'jdrc6m_iGearbox',
+                        title: 'Every 250 Hours (or 3 Years) — Change Gearbox Oil',
+                        summary: 'Drain/suction old oil and refill to side check plug with API GL-5 SAE 80W-90 gear oil (sooner if water/milky).',
+                        intervalHours: 250,
+                        intervalDays: 1095,
+                        lastDoneMeter: 0,
+                        lastDoneDate: '',
+                        photos: [],
+                        steps: '1. Park cutter on level ground after light use so oil is warm.\n2. Suction or drain old gearbox oil completely (change immediately if oil ever looks milky).\n3. Refill to bottom of side check plug with API GL-5 SAE 80W-90 or 85W-140 gear oil (~2–3 qt).',
                         parts: 'API GL-5 SAE 80W-90 Gear Oil (~2–3 qt)',
-                        tools: 'Fluid transfer pump / drain pan, metric wrenches, chalk/marker'
+                        tools: 'Fluid transfer pump / drain pan, hex key / wrench'
                     }
                 ],
                 logs: []
@@ -1273,14 +1300,14 @@
                 intervals: [
                     {
                         id: 'wc68_i10',
-                        title: 'Every 10 Hours — Grease Flywheel, Roller & PTO',
-                        summary: 'Grease front/rear flywheel bearings, infeed roller bearings & PTO U-joints (2–3 pumps NLGI #2).',
+                        title: 'Every 10 Hours — Grease 5 Zerks & PTO U-Joints',
+                        summary: 'Grease 2 flywheel pillow blocks, 2 infeed roller bearings & PTO shaft U-joints (2–3 pumps NLGI #2).',
                         intervalHours: 10,
                         intervalDays: null,
                         lastDoneMeter: 0,
                         lastDoneDate: '',
                         photos: [],
-                        steps: '1. Shut off tractor and disconnect PTO.\n2. Apply 2–3 pumps of NLGI #2 EP grease to front & rear flywheel pillow-block bearings (do not over-grease or blow seals).\n3. Grease infeed roller bearings and PTO driveline U-joints.',
+                        steps: '1. Shut off tractor and disconnect PTO.\n2. Grease all 5 machine zerks (2 flywheel pillow-block bearings, 2 infeed roller bearings, plus driveline/pivot zerk) with 2–3 pumps of NLGI #2 EP grease (do not over-grease or blow seals).\n3. Grease PTO driveline U-joints and telescoping shaft.',
                         parts: 'NLGI #2 GC-LB Lithium-Complex or Polyurea EP Grease',
                         tools: 'Grease gun, clean rags'
                     },
@@ -1312,16 +1339,16 @@
                     },
                     {
                         id: 'wc68_iAnnual',
-                        title: 'Annually (or Every 100 Hours) — Hydraulic Oil & Filter',
-                        summary: 'Drain hydraulic tank, replace spin-on hydraulic filter, refill ~5.3 gal (20 L) AW-32 (ISO 32) oil.',
-                        intervalHours: 100,
-                        intervalDays: 365,
+                        title: 'Every 200 Hours (or 3 Years) — Hydraulic Oil & Strainer',
+                        summary: 'Check oil clarity annually; drain & refill ~5.3 gal (20 L) AW-32 (ISO 32) oil & clean in-tank suction strainer.',
+                        intervalHours: 200,
+                        intervalDays: 1095,
                         lastDoneMeter: 0,
                         lastDoneDate: '',
                         photos: [],
-                        steps: '1. Drain hydraulic reservoir into a 6+ gallon pan.\n2. Replace spin-on hydraulic return filter (lubricate gasket with clean AW-32 oil).\n3. Refill reservoir with ~20 L (5.3 gal) AW-32 (ISO 32) hydraulic oil to ~3/4 on sight glass.\n4. Run PTO at low idle, cycle infeed roller forward/reverse, and top off sight glass.',
-                        parts: '• ~5.3 gal (20 L) AW-32 (ISO 32) Hydraulic Oil\n• Spin-on Hydraulic Filter (Woodland Mills WC68)',
-                        tools: '6+ gal drain pan, filter wrench, funnel'
+                        steps: 'Note: Check oil level and clarity annually; change sooner if fluid looks dark, cloudy, or contaminated.\n1. Drain hydraulic reservoir into a 6+ gallon pan.\n2. Inspect and clean the in-tank hydraulic suction strainer (and replace any inline/return filter if equipped).\n3. Refill reservoir with ~20 L (5.3 gal) AW-32 (ISO 32) hydraulic oil to ~3/4 on sight glass.\n4. Run PTO at low idle, cycle infeed roller forward/reverse, and top off sight glass.',
+                        parts: '• ~5.3 gal (20 L) AW-32 (ISO 32) Hydraulic Oil (ISO 46 in warm climates)',
+                        tools: '6+ gal drain pan, metric wrenches, funnel, shop rags'
                     }
                 ],
                 logs: []
@@ -1414,7 +1441,7 @@
                 tireTask.subtitle = `Front ${t.frontSize} (${t.frontPsi}) • Rear ${t.rearSize} (${t.rearPsi}).`;
                 if (!tireTask.customNotes) {
                     tireTask.parts = summary;
-                    tireTask.steps = `1. Visually inspect all 4 tires for sidewall cuts, nails, or low pressure.\n2. Check cold pressure with gauge: Front ${t.frontSize} @ ${t.frontPsi}, Rear ${t.rearSize} @ ${t.rearPsi}.\n3. Confirm wheel lug bolts are tight (Front: 103 lb-ft, Rear: 181 lb-ft).`;
+                    tireTask.steps = `1. Visually inspect all 4 tires for sidewall cuts, nails, or low pressure.\n2. Check cold pressure with gauge: Front ${t.frontSize} @ ${t.frontPsi}, Rear ${t.rearSize} @ ${t.rearPsi}.\n3. Confirm wheel lug bolts are tight (Front: 103 lb-ft, Rear: 181–235 lb-ft).`;
                 }
             }
         }
