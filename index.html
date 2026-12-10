@@ -292,6 +292,29 @@
             </div>
 
             <div class="overflow-y-auto py-3.5 space-y-3 flex-1">
+                <!-- Reference Photo Attachment Section -->
+                <div id="dir-photo-section" class="bg-field-bg rounded-2xl p-3 border border-field-border space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
+                            <i data-lucide="camera" class="w-3.5 h-3.5 text-amber-600"></i>
+                            <span>Part Location Photo</span>
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <label class="px-2.5 py-1.5 rounded-xl bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 font-bold text-xs cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95 transition">
+                                <i data-lucide="image-plus" class="w-3.5 h-3.5 text-amber-600"></i>
+                                <span id="dir-photo-btn-label">Add Photo</span>
+                                <input type="file" id="dir-photo-input" accept="image/*" onchange="handleDirectionPhotoUpload(event)" class="hidden">
+                            </label>
+                            <button type="button" id="dir-photo-remove-btn" onclick="removeDirectionPhoto()" class="hidden px-2 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs border border-red-200" title="Remove Photo">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="dir-photo-preview-wrap" class="hidden">
+                        <img id="dir-photo-preview" src="" alt="Part Location Reference" class="w-full max-h-56 object-contain rounded-xl border border-gray-200 bg-black/5">
+                    </div>
+                </div>
+
                 <ol id="dir-modal-steps" class="space-y-2.5 text-sm text-gray-700">
                     <!-- Populated dynamically -->
                 </ol>
@@ -632,6 +655,7 @@
                         id: 'jd4066_i400',
                         name: 'Every 400 Hours (or Annually) — Engine Oil, Trans/Hyd Oil & Fuel Filters (Manual p. 200-1 & 500-2)',
                         intervalHours: 400,
+                        intervalDays: 365,
                         lastMeter: 0,
                         lastDate: '',
                         parts: 'Engine: 4.3 L (4.5 qt) Plus-50 II + Filter (Drain Plug: 54 N·m / 40 lb-ft) • Trans/Hyd: 47.3 L (12.5 gal) Lo-Vis Hy-Gard J20D + Suction & Trans Filters • Primary & Final Fuel Filters',
@@ -670,6 +694,7 @@
                         id: 'jd4066_i6000',
                         name: 'Every 6,000 Hours / 6 Years — Cooling System Flush (Manual p. 200-2 & 500-4)',
                         intervalHours: 6000,
+                        intervalDays: 2190,
                         lastMeter: 0,
                         lastDate: '',
                         parts: 'John Deere Cool-Gard II Pre-Mix • 6.4 L (6.8 qt) OOS / 7.6 L (8.0 qt) Cab',
@@ -754,6 +779,7 @@
                         id: 'jd440r_i1000',
                         name: 'Every 2 Years — Lubricate Single-Lever ICV Control Bearings (Manual p. 70-3 & 70-9)',
                         intervalHours: 1000,
+                        intervalDays: 730,
                         lastMeter: meter,
                         lastDate: '',
                         parts: 'Multi-Purpose Grease on Single-Lever Control Ball Joints',
@@ -944,6 +970,7 @@
                         id: 'rc6m_i_annual',
                         name: 'Annually / Seasonal — Gear Case Oil & Slip Clutch Check (Manual p. 40-7–40-11)',
                         intervalHours: 100,
+                        intervalDays: 365,
                         lastMeter: 0,
                         lastDate: '',
                         parts: '2.7 L (3.0 qt) JD GL-5 Gear Oil • RC6M Clutch-to-Spring Gap: 5.00 mm (0.196 in) • Hitch Pins: 350 N·m (258 lb-ft)',
@@ -1133,73 +1160,117 @@
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+                .replace(/'/g, '&#039;');
         }
 
         function todayStr() {
             const d = new Date();
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
         }
 
         function formatUnit(unit) {
+            if (unit === 'hours') return 'hrs';
             if (unit === 'tanks') return 'tanks';
-            if (unit === 'none') return '';
-            return 'hrs';
+            return '';
         }
 
-        function getMachineShortBadge(m) {
-            if (m.id === 'jd_4066hd') return '4066HD';
-            if (m.id === 'jd_440r') return '440R';
-            if (m.id === 'jd_rc6m') return 'RC6M';
-            if (m.id === 'wm_wc68') return 'WC68';
-            return m.name.split(' ').slice(0, 2).join(' ').slice(0, 10);
+        function getCategoryIcon(machine, cls = 'w-4 h-4') {
+            const t = (machine && machine.type || '').toLowerCase();
+            if (t.includes('tractor')) return `<i data-lucide="tractor" class="${cls}"></i>`;
+            if (t.includes('loader')) return `<i data-lucide="shovel" class="${cls}"></i>`;
+            if (t.includes('cutter') || t.includes('mower')) return `<i data-lucide="scissors" class="${cls}"></i>`;
+            if (t.includes('chipper') || t.includes('saw')) return `<i data-lucide="trees" class="${cls}"></i>`;
+            return `<i data-lucide="wrench" class="${cls}"></i>`;
         }
 
-        function getCategoryIcon(m, cls = 'w-4 h-4') {
-            const t = (m.type || '').toLowerCase();
-            if (t.includes('loader')) return `<i data-lucide="arrow-up-from-line" class="${cls}"></i>`;
-            if (t.includes('cutter')) return `<i data-lucide="disc" class="${cls}"></i>`;
-            if (t.includes('chipper')) return `<i data-lucide="trees" class="${cls}"></i>`;
-            if (t.includes('saw')) return `<i data-lucide="axe" class="${cls}"></i>`;
-            return `<i data-lucide="tractor" class="${cls}"></i>`;
+        function getMachineShortBadge(machine) {
+            if (!machine) return '';
+            if (machine.id === 'jd_4066hd') return '4066HD';
+            if (machine.id === 'jd_440r') return '440R';
+            if (machine.id === 'jd_rc6m') return 'RC6M';
+            if (machine.id === 'wm_wc68') return 'WC68';
+            return machine.name.length > 14 ? machine.name.slice(0, 14) + '…' : machine.name;
         }
 
         function getLastServicedDate(machine) {
-            let latest = machine.lastServicedDate || '';
-            if (Array.isArray(machine.logs)) {
-                machine.logs.forEach(l => {
-                    if (l.date && l.date > latest) latest = l.date;
-                });
+            if (!machine) return 'None yet';
+            if (machine.lastServicedDate) return machine.lastServicedDate;
+            if (Array.isArray(machine.logs) && machine.logs.length > 0 && machine.logs[0].date) {
+                return machine.logs[0].date;
             }
-            if (Array.isArray(machine.intervals)) {
-                machine.intervals.forEach(i => {
-                    if (i.lastDate && i.lastDate > latest) latest = i.lastDate;
-                });
+            return 'None yet';
+        }
+
+        function getIntervalStatus(machine, intv) {
+            const hasMeter = machine.unit !== 'none';
+            const lastMeter = intv.lastMeter || 0;
+            const dueAt = lastMeter + intv.intervalHours;
+            const remHours = Math.round((dueAt - machine.meter) * 10) / 10;
+            const elapsedHours = Math.max(0, machine.meter - lastMeter);
+            const pctHours = hasMeter ? Math.min(100, Math.max(0, Math.round((elapsedHours / intv.intervalHours) * 100))) : 0;
+            const warnHours = Math.max(5, intv.intervalHours * 0.12);
+
+            let hasDateLimit = !!(intv.intervalDays && intv.lastDate);
+            let remDays = null;
+            let pctDays = 0;
+            let dueDateStr = '';
+            const warnDays = intv.intervalDays ? Math.max(14, Math.round(intv.intervalDays * 0.12)) : 30;
+
+            if (hasDateLimit) {
+                const parts = intv.lastDate.split('-').map(Number);
+                const lastDt = new Date(parts[0], parts[1] - 1, parts[2]);
+                const dueDt = new Date(lastDt.getTime() + intv.intervalDays * 86400000);
+                const now = new Date();
+                const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                remDays = Math.round((dueDt - todayMidnight) / 86400000);
+                const elapsedDays = Math.max(0, intv.intervalDays - remDays);
+                pctDays = Math.min(100, Math.max(0, Math.round((elapsedDays / intv.intervalDays) * 100)));
+                dueDateStr = `${dueDt.getFullYear()}-${String(dueDt.getMonth() + 1).padStart(2, '0')}-${String(dueDt.getDate()).padStart(2, '0')}`;
             }
-            if (!latest) return 'None yet';
-            const parts = latest.split('-');
-            if (parts.length === 3) {
-                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                const mIdx = parseInt(parts[1], 10) - 1;
-                const day = parseInt(parts[2], 10);
-                if (months[mIdx]) return `${months[mIdx]} ${day}, ${parts[0]}`;
-            }
-            return latest;
+
+            const hoursOverdue = hasMeter && remHours <= 0;
+            const daysOverdue = hasDateLimit && remDays <= 0;
+            const hoursSoon = hasMeter && !hoursOverdue && remHours <= warnHours;
+            const daysSoon = hasDateLimit && !daysOverdue && remDays <= warnDays;
+
+            let state = 'ok';
+            if (hoursOverdue || daysOverdue) state = 'overdue';
+            else if (hoursSoon || daysSoon) state = 'soon';
+
+            // Pick whichever trigger (hours or calendar days) is closer to due
+            let primaryTrigger = 'hours';
+            if (daysOverdue && !hoursOverdue) primaryTrigger = 'days';
+            else if (hoursOverdue && !daysOverdue) primaryTrigger = 'hours';
+            else if (daysOverdue && hoursOverdue) primaryTrigger = (pctDays >= pctHours) ? 'days' : 'hours';
+            else if (hasDateLimit && (!hasMeter || pctDays > pctHours)) primaryTrigger = 'days';
+
+            const pct = hasDateLimit ? Math.max(pctHours, pctDays) : pctHours;
+
+            return {
+                hasMeter,
+                lastMeter,
+                dueAt,
+                remHours,
+                hasDateLimit,
+                remDays,
+                dueDateStr,
+                state,
+                primaryTrigger,
+                pct
+            };
         }
 
         function getMachineAlertSummary(machine) {
             let overdueCount = 0;
             let approachingCount = 0;
-            if (machine.unit !== 'none' && Array.isArray(machine.intervals)) {
+            if (Array.isArray(machine.intervals)) {
                 machine.intervals.forEach(intv => {
-                    const dueAt = (intv.lastMeter || 0) + intv.intervalHours;
-                    const rem = dueAt - machine.meter;
-                    const warnThreshold = Math.max(5, intv.intervalHours * 0.12);
-                    if (rem <= 0) overdueCount++;
-                    else if (rem <= warnThreshold) approachingCount++;
+                    const st = getIntervalStatus(machine, intv);
+                    if (st.state === 'overdue') overdueCount++;
+                    else if (st.state === 'soon') approachingCount++;
                 });
             }
             return { overdueCount, approachingCount };
@@ -1401,7 +1472,8 @@
                             ${task.parts ? `<p class="text-xs font-semibold text-amber-700 mt-1">${escapeHtml(task.parts)}</p>` : ''}
                         </div>
 
-                        <button type="button" onclick="openDailyDirections('${task.id}')" class="p-2 rounded-xl bg-field-bg hover:bg-gray-200 text-gray-600 shrink-0" title="View OEM Steps">
+                        <button type="button" onclick="openDailyDirections('${task.id}')" class="p-2 rounded-xl ${task.photo ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-field-bg text-gray-600'} hover:bg-gray-200 shrink-0 flex items-center gap-1" title="View OEM Steps &amp; Photo">
+                            ${task.photo ? '<i data-lucide="camera" class="w-3.5 h-3.5"></i>' : ''}
                             <i data-lucide="info" class="w-4 h-4"></i>
                         </button>
                     </div>
@@ -1436,32 +1508,36 @@
 
             const hasMeter = machine.unit !== 'none';
             const cardsHtml = machine.intervals.map(intv => {
-                const lastMeter = intv.lastMeter || 0;
-                const dueAt = lastMeter + intv.intervalHours;
-                const remaining = Math.round((dueAt - machine.meter) * 10) / 10;
-                const elapsed = Math.max(0, machine.meter - lastMeter);
-                const pct = hasMeter ? Math.min(100, Math.max(0, Math.round((elapsed / intv.intervalHours) * 100))) : 0;
-                const warnThreshold = Math.max(5, intv.intervalHours * 0.12);
+                const st = getIntervalStatus(machine, intv);
 
-                let statusBadge = hasMeter
-                    ? `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Due in ${remaining} ${formatUnit(machine.unit)}</span>`
-                    : `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${intv.lastDate ? `Last: ${intv.lastDate}` : 'Periodic / Seasonal'}</span>`;
-                let barColor = 'bg-emerald-600';
-                let borderClass = 'border-field-border';
-
-                if (hasMeter && remaining <= 0) {
-                    statusBadge = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">Overdue by ${Math.abs(remaining)} ${formatUnit(machine.unit)}</span>`;
-                    barColor = 'bg-red-500';
-                    borderClass = 'border-red-300';
-                } else if (hasMeter && remaining <= warnThreshold) {
-                    statusBadge = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Due soon (${remaining} ${formatUnit(machine.unit)})</span>`;
-                    barColor = 'bg-amber-500';
-                    borderClass = 'border-amber-300';
+                let statusBadge = '';
+                if (st.state === 'overdue') {
+                    const msg = st.primaryTrigger === 'days'
+                        ? `Overdue by ${Math.abs(st.remDays)}d`
+                        : `Overdue by ${Math.abs(st.remHours)} ${formatUnit(machine.unit)}`;
+                    statusBadge = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">${msg}</span>`;
+                } else if (st.state === 'soon') {
+                    const msg = st.primaryTrigger === 'days'
+                        ? `Due in ${st.remDays}d`
+                        : `Due in ${st.remHours} ${formatUnit(machine.unit)}`;
+                    statusBadge = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">${msg}</span>`;
+                } else if (st.primaryTrigger === 'days' && st.hasDateLimit) {
+                    statusBadge = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Due in ${st.remDays}d</span>`;
+                } else if (hasMeter) {
+                    statusBadge = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Due in ${st.remHours} ${formatUnit(machine.unit)}</span>`;
+                } else {
+                    statusBadge = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${intv.intervalDays ? `Every ${Math.round(intv.intervalDays / 365)} yr` : 'Periodic'}</span>`;
                 }
 
+                const barColor = st.state === 'overdue' ? 'bg-red-500' : st.state === 'soon' ? 'bg-amber-500' : 'bg-emerald-600';
+                const borderClass = st.state === 'overdue' ? 'border-red-300' : st.state === 'soon' ? 'border-amber-300' : 'border-field-border';
+
+                const timeNote = intv.intervalDays
+                    ? (st.hasDateLimit ? ` &bull; Due date: ${st.dueDateStr}` : ` &bull; Or every ${intv.intervalDays >= 365 ? `${Math.round(intv.intervalDays / 365)} yr` : `${intv.intervalDays}d`} (whichever first)`)
+                    : '';
                 const subline = hasMeter
-                    ? `Last done: ${lastMeter} ${formatUnit(machine.unit)} ${intv.lastDate ? `(${intv.lastDate})` : ''} &bull; Due @ ${dueAt}`
-                    : `Recommended every ~${intv.intervalHours} hrs of mowing ${intv.lastDate ? `&bull; Last logged: ${intv.lastDate}` : ''}`;
+                    ? `Last: ${st.lastMeter} ${formatUnit(machine.unit)} ${intv.lastDate ? `(${intv.lastDate})` : ''} &bull; Due @ ${st.dueAt}${timeNote}`
+                    : `Recommended every ~${intv.intervalHours} hrs ${intv.lastDate ? `&bull; Last: ${intv.lastDate}` : ''}${timeNote}`;
 
                 return `
                     <div class="bg-white rounded-2xl p-4 border ${borderClass} shadow-2xs space-y-2.5">
@@ -1473,14 +1549,15 @@
                             <div class="shrink-0">${statusBadge}</div>
                         </div>
 
-                        ${hasMeter ? `<div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                            <div class="h-full ${barColor} rounded-full transition-all" style="width: ${pct}%"></div>
+                        ${(hasMeter || st.hasDateLimit) ? `<div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                            <div class="h-full ${barColor} rounded-full transition-all" style="width: ${st.pct}%"></div>
                         </div>` : ''}
 
                         ${intv.parts ? `<p class="text-xs font-semibold text-amber-800 bg-amber-50/80 px-2.5 py-1.5 rounded-xl border border-amber-200/60">${escapeHtml(intv.parts)}</p>` : ''}
 
                         <div class="flex items-center justify-end gap-2 pt-1">
                             <button type="button" onclick="openIntervalDirections('${intv.id}')" class="px-3.5 py-2 rounded-xl bg-jd-green hover:bg-jd-dark text-white font-bold text-xs flex items-center gap-1.5">
+                                ${intv.photo ? '<i data-lucide="camera" class="w-3.5 h-3.5 text-amber-300"></i>' : ''}
                                 <i data-lucide="clipboard-list" class="w-3.5 h-3.5 text-jd-yellow"></i>
                                 <span>Directions &amp; Log Complete</span>
                             </button>
@@ -1613,44 +1690,48 @@
             if (machine.unit === 'none') {
                 maintenanceUnlocked = true;
                 render();
-                showToast('Checks unlocked');
+                showToast('Maintenance session unlocked');
                 return;
             }
 
-            const labelEl = document.getElementById('maintain-meter-label');
-            const inputEl = document.getElementById('maintain-meter-input');
+            const label = document.getElementById('maintain-meter-label');
+            const input = document.getElementById('maintain-meter-input');
             const syncNote = document.getElementById('maintain-sync-note');
 
-            if (labelEl) labelEl.textContent = machine.unit === 'tanks' ? 'Current Fuel Tanks' : 'Current Engine / PTO Hours';
-            if (inputEl) inputEl.value = machine.meter;
+            if (label) {
+                label.textContent = machine.unit === 'tanks' ? 'Current Fuel Tanks' : 'Current Engine / Operating Hours';
+            }
+            if (input) {
+                input.value = machine.meter;
+            }
             if (syncNote) {
-                if (machine.id === 'jd_4066hd' && fleet.some(m => m.id === 'jd_440r')) {
-                    syncNote.classList.remove('hidden');
-                } else {
-                    syncNote.classList.add('hidden');
-                }
+                if (machine.id === 'jd_4066hd') syncNote.classList.remove('hidden');
+                else syncNote.classList.add('hidden');
             }
 
             openModal('maintain-prompt-modal');
             setTimeout(() => {
-                if (inputEl) {
-                    inputEl.focus();
-                    inputEl.select();
+                if (input) {
+                    input.focus();
+                    input.select();
                 }
-            }, 60);
+            }, 80);
         }
 
         function confirmMaintainNow() {
             const machine = getActiveMachine();
-            const inputEl = document.getElementById('maintain-meter-input');
-            if (!machine || !inputEl) return;
+            if (!machine) return;
 
-            const newVal = parseFloat(inputEl.value);
-            if (!isNaN(newVal) && newVal >= 0) {
-                machine.meter = Math.round(newVal * 10) / 10;
+            const input = document.getElementById('maintain-meter-input');
+            const val = parseFloat(input ? input.value : '');
+            if (!isNaN(val) && val >= 0) {
+                const rounded = Math.round(val * 10) / 10;
+                machine.meter = rounded;
                 if (machine.id === 'jd_4066hd') {
                     const loader = fleet.find(m => m.id === 'jd_440r');
-                    if (loader) loader.meter = machine.meter;
+                    if (loader && rounded > loader.meter) {
+                        loader.meter = rounded;
+                    }
                 }
             }
 
@@ -1658,11 +1739,12 @@
             closeModal('maintain-prompt-modal');
             saveState();
             render();
-            showToast(`Updated to ${machine.meter} ${formatUnit(machine.unit)} — checks unlocked`);
+            showToast(`Updated to ${machine.meter} ${formatUnit(machine.unit)} — checklist unlocked`);
         }
 
         function lockMaintenance() {
             maintenanceUnlocked = false;
+            saveState();
             render();
             showToast('Maintenance session locked');
         }
@@ -1690,10 +1772,95 @@
         function resetDailyChecksNow() {
             const machine = getActiveMachine();
             if (!machine) return;
-            (machine.dailyTasks || []).forEach(t => { t.checked = false; });
+            (machine.dailyTasks || []).forEach(t => {
+                t.checked = false;
+            });
             saveState();
             render();
-            showToast('Daily checks reset');
+            showToast('Everyday checklist reset');
+        }
+
+        function getActiveDirectionItem() {
+            const machine = getActiveMachine();
+            if (!machine || !activeDirectionContext) return null;
+            if (activeDirectionContext.type === 'daily') {
+                return (machine.dailyTasks || []).find(t => t.id === activeDirectionContext.id) || null;
+            }
+            if (activeDirectionContext.type === 'interval') {
+                return (machine.intervals || []).find(i => i.id === activeDirectionContext.id) || null;
+            }
+            return null;
+        }
+
+        function renderDirectionPhotoUI(item) {
+            const previewWrap = document.getElementById('dir-photo-preview-wrap');
+            const previewImg = document.getElementById('dir-photo-preview');
+            const removeBtn = document.getElementById('dir-photo-remove-btn');
+            const btnLabel = document.getElementById('dir-photo-btn-label');
+            if (!previewWrap || !previewImg) return;
+
+            if (item && item.photo) {
+                previewImg.src = item.photo;
+                previewWrap.classList.remove('hidden');
+                if (removeBtn) removeBtn.classList.remove('hidden');
+                if (btnLabel) btnLabel.textContent = 'Change Photo';
+            } else {
+                previewImg.src = '';
+                previewWrap.classList.add('hidden');
+                if (removeBtn) removeBtn.classList.add('hidden');
+                if (btnLabel) btnLabel.textContent = 'Add Photo';
+            }
+        }
+
+        function handleDirectionPhotoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            const item = getActiveDirectionItem();
+            if (!file || !item) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const maxDim = 900;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w >= h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    item.photo = canvas.toDataURL('image/jpeg', 0.78);
+
+                    renderDirectionPhotoUI(item);
+                    saveState();
+                    render();
+                    if (window.lucide) lucide.createIcons();
+                    showToast('Reference photo saved');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function removeDirectionPhoto() {
+            const item = getActiveDirectionItem();
+            if (!item) return;
+            delete item.photo;
+            renderDirectionPhotoUI(item);
+            saveState();
+            render();
+            if (window.lucide) lucide.createIcons();
+            showToast('Reference photo removed');
         }
 
         function openDailyDirections(taskId) {
@@ -1707,6 +1874,7 @@
             document.getElementById('dir-modal-badge').textContent = 'Everyday / Pre-Op Check';
             document.getElementById('dir-modal-title').textContent = task.title;
             document.getElementById('dir-modal-parts').textContent = task.parts || '';
+            renderDirectionPhotoUI(task);
 
             const stepsEl = document.getElementById('dir-modal-steps');
             const steps = task.steps && task.steps.length ? task.steps : ['Inspect component per OEM Operator\'s Manual and verify proper operation.'];
@@ -1729,9 +1897,10 @@
 
             activeDirectionContext = { type: 'interval', id: intv.id };
 
-            document.getElementById('dir-modal-badge').textContent = `Every ${intv.intervalHours} ${formatUnit(machine.unit)} Service`;
+            document.getElementById('dir-modal-badge').textContent = `Every ${intv.intervalHours} ${formatUnit(machine.unit)}${intv.intervalDays ? ` or ${intv.intervalDays >= 365 ? `${Math.round(intv.intervalDays / 365)} Yr` : `${intv.intervalDays}d`}` : ''} Service`;
             document.getElementById('dir-modal-title').textContent = intv.name;
             document.getElementById('dir-modal-parts').textContent = intv.parts || '';
+            renderDirectionPhotoUI(intv);
 
             const stepsEl = document.getElementById('dir-modal-steps');
             const steps = intv.steps && intv.steps.length ? intv.steps : ['Perform scheduled service per Operator\'s Manual.'];
@@ -2023,16 +2192,16 @@
                 const fresh = defaultsMap[existing.id];
                 if (!fresh) return existing;
 
-                const oldDailyMap = new Map((existing.dailyTasks || []).map(t => [t.id, t.checked]));
-                fresh.dailyTasks = fresh.dailyTasks.map(t => ({
-                    ...t,
-                    checked: oldDailyMap.get(t.id) || false
-                }));
+                const oldDailyMap = new Map((existing.dailyTasks || []).map(t => [t.id, t]));
+                fresh.dailyTasks = fresh.dailyTasks.map(t => {
+                    const prev = oldDailyMap.get(t.id);
+                    return prev ? { ...t, checked: !!prev.checked, ...(prev.photo ? { photo: prev.photo } : {}) } : t;
+                });
 
                 const oldIntvMap = new Map((existing.intervals || []).map(i => [i.id, i]));
                 fresh.intervals = fresh.intervals.map(i => {
                     const prev = oldIntvMap.get(i.id);
-                    return prev ? { ...i, lastMeter: prev.lastMeter ?? existing.meter, lastDate: prev.lastDate || '' } : i;
+                    return prev ? { ...i, lastMeter: prev.lastMeter ?? existing.meter, lastDate: prev.lastDate || '', ...(prev.photo ? { photo: prev.photo } : {}) } : i;
                 });
 
                 fresh.meter = existing.meter;
