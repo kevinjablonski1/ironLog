@@ -62,36 +62,6 @@
                 document.head.appendChild(manifestLink);
             };
             img.src = iconDataUrl;
-
-            // Register lightweight Service Worker (when served over HTTPS) so Chrome grants full PWA installability
-            if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
-                const swCode = `
-                    const CACHE_NAME = 'ironlog-pwa-v1';
-                    self.addEventListener('install', (e) => {
-                        self.skipWaiting();
-                    });
-                    self.addEventListener('activate', (e) => {
-                        e.waitUntil(self.clients.claim());
-                    });
-                    self.addEventListener('fetch', (e) => {
-                        if (e.request.method !== 'GET') return;
-                        e.respondWith(
-                            fetch(e.request)
-                                .then((res) => {
-                                    const copy = res.clone();
-                                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy)).catch(() => {});
-                                    return res;
-                                })
-                                .catch(() => caches.match(e.request))
-                        );
-                    });
-                `;
-                try {
-                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                    const swUrl = URL.createObjectURL(swBlob);
-                    navigator.serviceWorker.register(swUrl).catch(() => {});
-                } catch (err) {}
-            }
         })();
     </script>
 
@@ -523,6 +493,7 @@
         // ==================== STORAGE & DEFAULT FLEET DATA ====================
         const STORAGE_KEY = 'jd4066hd_pixel_maint_v1';
         const GSHEET_URL_KEY = 'jd4066hd_gsheet_webapp_url_v1';
+        const OEM_SCHEMA_VERSION = '2026.12.10';
 
         function getDefault4066HD() {
             return {
@@ -1024,14 +995,61 @@
         let activeDirectionContext = null;
         let googleSheetUrl = '';
 
+        function mergeOemManualDefaults(targetFleet) {
+            const defaultsMap = {
+                jd_4066hd: getDefault4066HD(),
+                jd_440r: getDefault440RLoader(0),
+                jd_rc6m: getDefaultRC6M(),
+                wm_wc68: getDefaultWC68Chipper()
+            };
+
+            return targetFleet.map(existing => {
+                const fresh = defaultsMap[existing.id];
+                if (!fresh) return existing;
+
+                const oldDailyMap = new Map((existing.dailyTasks || []).map(t => [t.id, t]));
+                const defaultDailyIds = new Set(fresh.dailyTasks.map(t => t.id));
+                const mergedDaily = fresh.dailyTasks.map(t => {
+                    const prev = oldDailyMap.get(t.id);
+                    const prevPhotos = prev ? getItemPhotos(prev) : [];
+                    return prev ? { ...t, checked: !!prev.checked, ...(prevPhotos.length ? { photos: prevPhotos } : {}) } : t;
+                });
+                // Preserve any user-added custom daily tasks
+                (existing.dailyTasks || []).forEach(t => {
+                    if (!defaultDailyIds.has(t.id)) mergedDaily.push(t);
+                });
+                fresh.dailyTasks = mergedDaily;
+
+                const oldIntvMap = new Map((existing.intervals || []).map(i => [i.id, i]));
+                const defaultIntvIds = new Set(fresh.intervals.map(i => i.id));
+                const mergedIntervals = fresh.intervals.map(i => {
+                    const prev = oldIntvMap.get(i.id);
+                    const prevPhotos = prev ? getItemPhotos(prev) : [];
+                    return prev ? { ...i, lastMeter: prev.lastMeter ?? existing.meter, lastDate: prev.lastDate || '', ...(prevPhotos.length ? { photos: prevPhotos } : {}) } : i;
+                });
+                (existing.intervals || []).forEach(i => {
+                    if (!defaultIntvIds.has(i.id)) mergedIntervals.push(i);
+                });
+                fresh.intervals = mergedIntervals;
+
+                fresh.meter = existing.meter;
+                fresh.logs = existing.logs || [];
+                fresh.lastServicedDate = existing.lastServicedDate || '';
+                if (existing.tireConfig) fresh.tireConfig = existing.tireConfig;
+                return fresh;
+            });
+        }
+
         function loadState() {
             try {
                 const savedUrl = localStorage.getItem(GSHEET_URL_KEY);
                 if (savedUrl) googleSheetUrl = savedUrl;
 
                 const raw = localStorage.getItem(STORAGE_KEY);
+                let savedSchemaVersion = '';
                 if (raw) {
                     const parsed = JSON.parse(raw);
+                    savedSchemaVersion = parsed.oemSchemaVersion || '';
                     if (Array.isArray(parsed.fleet) && parsed.fleet.length > 0) {
                         fleet = parsed.fleet;
                         activeMachineId = parsed.activeMachineId || fleet[0].id;
@@ -1047,6 +1065,12 @@
                     fleet.push(getDefaultWC68Chipper());
                 }
 
+                // Automatically sync OEM manual specs/tasks whenever app code updates
+                if (savedSchemaVersion !== OEM_SCHEMA_VERSION) {
+                    fleet = mergeOemManualDefaults(fleet);
+                    saveState(true);
+                }
+
                 if (!fleet.some(m => m.id === activeMachineId)) {
                     activeMachineId = fleet[0].id;
                 }
@@ -1059,6 +1083,7 @@
         function saveState(skipAutoSync = false) {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    oemSchemaVersion: OEM_SCHEMA_VERSION,
                     fleet,
                     activeMachineId
                 }));
@@ -2139,38 +2164,7 @@
         }
 
         function refreshAllOemManuals() {
-            const defaultsMap = {
-                jd_4066hd: getDefault4066HD(),
-                jd_440r: getDefault440RLoader(0),
-                jd_rc6m: getDefaultRC6M(),
-                wm_wc68: getDefaultWC68Chipper()
-            };
-
-            fleet = fleet.map(existing => {
-                const fresh = defaultsMap[existing.id];
-                if (!fresh) return existing;
-
-                const oldDailyMap = new Map((existing.dailyTasks || []).map(t => [t.id, t]));
-                fresh.dailyTasks = fresh.dailyTasks.map(t => {
-                    const prev = oldDailyMap.get(t.id);
-                    const prevPhotos = prev ? getItemPhotos(prev) : [];
-                    return prev ? { ...t, checked: !!prev.checked, ...(prevPhotos.length ? { photos: prevPhotos } : {}) } : t;
-                });
-
-                const oldIntvMap = new Map((existing.intervals || []).map(i => [i.id, i]));
-                fresh.intervals = fresh.intervals.map(i => {
-                    const prev = oldIntvMap.get(i.id);
-                    const prevPhotos = prev ? getItemPhotos(prev) : [];
-                    return prev ? { ...i, lastMeter: prev.lastMeter ?? existing.meter, lastDate: prev.lastDate || '', ...(prevPhotos.length ? { photos: prevPhotos } : {}) } : i;
-                });
-
-                fresh.meter = existing.meter;
-                fresh.logs = existing.logs || [];
-                fresh.lastServicedDate = existing.lastServicedDate || '';
-                if (existing.tireConfig) fresh.tireConfig = existing.tireConfig;
-                return fresh;
-            });
-
+            fleet = mergeOemManualDefaults(fleet);
             saveState();
             render();
             closeModal('app-settings-modal');
@@ -2309,26 +2303,24 @@ function doPost(e) {
       ]);
     });
 
-    // 3. Readable Service Logs Tab
+    // 3. Service Logs Tab
     var logsSheet = ss.getSheetByName('Service Logs') || ss.insertSheet('Service Logs');
     logsSheet.clear();
-    logsSheet.appendRow(['Date', 'Machine', 'Meter / Hours', 'Service / Repair Performed', 'Parts, Fluids & Notes']);
-    var allRows = [];
+    logsSheet.appendRow(['Date', 'Machine', 'Meter', 'Unit', 'Service / Repair', 'Notes']);
     (payload.fleet || []).forEach(function(m) {
       (m.logs || []).forEach(function(l) {
-        allRows.push([
+        logsSheet.appendRow([
           l.date || '',
           m.name,
-          l.meter + (m.unit && m.unit !== 'none' ? ' ' + m.unit : ''),
+          l.meter,
+          m.unit,
           l.title || '',
           l.notes || ''
         ]);
       });
     });
-    allRows.sort(function(a, b) { return String(b[0]).localeCompare(String(a[0])); });
-    allRows.forEach(function(r) { logsSheet.appendRow(r); });
 
-    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', syncedAt: new Date().toISOString() }))
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
@@ -2337,37 +2329,41 @@ function doPost(e) {
 }`;
 
         function openAppSettingsModal() {
-            const urlInput = document.getElementById('gsheet-url-input');
-            const statusPill = document.getElementById('gsheet-status-pill');
-            if (urlInput) urlInput.value = googleSheetUrl || '';
-            if (statusPill) {
+            const input = document.getElementById('gsheet-url-input');
+            const pill = document.getElementById('gsheet-status-pill');
+            if (input) input.value = googleSheetUrl || '';
+            if (pill) {
                 if (googleSheetUrl) {
-                    statusPill.textContent = 'Connected';
-                    statusPill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+                    pill.textContent = 'Connected';
+                    pill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
                 } else {
-                    statusPill.textContent = 'Not Connected';
-                    statusPill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600';
+                    pill.textContent = 'Not Connected';
+                    pill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600';
                 }
             }
             openModal('app-settings-modal');
         }
 
         function saveGoogleSheetUrl() {
-            const urlInput = document.getElementById('gsheet-url-input');
-            if (!urlInput) return;
-            const val = urlInput.value.trim();
-            if (val && !val.startsWith('https://script.google.com/')) {
-                showToast('URL should start with https://script.google.com/');
-                return;
-            }
-            googleSheetUrl = val;
+            const input = document.getElementById('gsheet-url-input');
+            googleSheetUrl = input ? input.value.trim() : '';
             saveState(true);
             openAppSettingsModal();
             if (googleSheetUrl) {
                 syncToGoogleSheet(false);
             } else {
-                showToast('Google Sheet disconnected');
+                showToast('Google Sheet URL cleared');
             }
+        }
+
+        function setHeaderSyncSpinning(spinning) {
+            const btn = document.getElementById('header-sync-btn');
+            const svg = btn ? btn.querySelector('svg') : document.getElementById('header-sync-icon');
+            if (svg) {
+                if (spinning) svg.classList.add('animate-spin');
+                else svg.classList.remove('animate-spin');
+            }
+            if (btn) btn.disabled = !!spinning;
         }
 
         function copyAppsScriptCode() {
@@ -2397,8 +2393,7 @@ function doPost(e) {
 
         async function syncToGoogleSheet(silent = false) {
             if (!googleSheetUrl) return;
-            const icon = document.getElementById('header-sync-icon');
-            if (icon) icon.classList.add('animate-spin');
+            setHeaderSyncSpinning(true);
 
             try {
                 await fetch(googleSheetUrl, {
@@ -2418,7 +2413,7 @@ function doPost(e) {
                 console.error('Google Sheet sync error:', err);
                 if (!silent) showToast('Sync failed — check connection');
             } finally {
-                if (icon) icon.classList.remove('animate-spin');
+                setHeaderSyncSpinning(false);
             }
         }
 
@@ -2427,14 +2422,13 @@ function doPost(e) {
                 showToast('Enter Google Sheet Web App URL first');
                 return;
             }
-            const icon = document.getElementById('header-sync-icon');
-            if (icon) icon.classList.add('animate-spin');
+            setHeaderSyncSpinning(true);
 
             try {
                 const res = await fetch(googleSheetUrl);
                 const data = await res.json();
                 if (data && Array.isArray(data.fleet) && data.fleet.length > 0) {
-                    fleet = data.fleet;
+                    fleet = mergeOemManualDefaults(data.fleet);
                     activeMachineId = data.activeMachineId || fleet[0].id;
                     maintenanceUnlocked = false;
                     saveState(true);
@@ -2448,7 +2442,7 @@ function doPost(e) {
                 console.error('Pull error:', err);
                 showToast('Could not read Sheet — check Web App permissions');
             } finally {
-                if (icon) icon.classList.remove('animate-spin');
+                setHeaderSyncSpinning(false);
             }
         }
 
