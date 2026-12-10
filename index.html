@@ -292,26 +292,27 @@
             </div>
 
             <div class="overflow-y-auto py-3.5 space-y-3 flex-1">
-                <!-- Reference Photo Attachment Section -->
-                <div id="dir-photo-section" class="bg-field-bg rounded-2xl p-3 border border-field-border space-y-2">
+                <!-- Reference Photos Attachment Section (Up to 3 Photos, Camera Default) -->
+                <div id="dir-photo-section" class="bg-field-bg rounded-2xl p-3 border border-field-border space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
                             <i data-lucide="camera" class="w-3.5 h-3.5 text-amber-600"></i>
-                            <span>Part Location Photo</span>
+                            <span id="dir-photo-heading">Part Location Photos (0/3)</span>
                         </span>
                         <div class="flex items-center gap-1.5">
-                            <label class="px-2.5 py-1.5 rounded-xl bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 font-bold text-xs cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95 transition">
-                                <i data-lucide="image-plus" class="w-3.5 h-3.5 text-amber-600"></i>
-                                <span id="dir-photo-btn-label">Add Photo</span>
-                                <input type="file" id="dir-photo-input" accept="image/*" onchange="handleDirectionPhotoUpload(event)" class="hidden">
+                            <label id="dir-camera-label" class="px-2.5 py-1.5 rounded-xl bg-jd-green text-white hover:bg-jd-dark font-bold text-xs cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95 transition">
+                                <i data-lucide="camera" class="w-3.5 h-3.5 text-jd-yellow"></i>
+                                <span>Take Photo</span>
+                                <input type="file" id="dir-photo-camera-input" accept="image/*" capture="environment" onchange="handleDirectionPhotoUpload(event)" class="hidden">
                             </label>
-                            <button type="button" id="dir-photo-remove-btn" onclick="removeDirectionPhoto()" class="hidden px-2 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs border border-red-200" title="Remove Photo">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                            </button>
+                            <label id="dir-gallery-label" class="px-2 py-1.5 rounded-xl bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 font-bold text-xs cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95 transition" title="Pick from Gallery">
+                                <i data-lucide="image" class="w-3.5 h-3.5 text-amber-600"></i>
+                                <input type="file" id="dir-photo-gallery-input" accept="image/*" onchange="handleDirectionPhotoUpload(event)" class="hidden">
+                            </label>
                         </div>
                     </div>
-                    <div id="dir-photo-preview-wrap" class="hidden">
-                        <img id="dir-photo-preview" src="" alt="Part Location Reference" class="w-full max-h-56 object-contain rounded-xl border border-gray-200 bg-black/5">
+                    <div id="dir-photo-grid" class="hidden grid grid-cols-1 gap-2.5">
+                        <!-- Populated dynamically with up to 3 reference photos -->
                     </div>
                 </div>
 
@@ -542,32 +543,33 @@
                     {
                         id: 'jd4066_d1',
                         title: 'Check engine oil level (Every 10 hrs / Daily — Manual p. 220-2)',
-                        parts: 'John Deere Plus-50 II (or Torq-Gard Supreme) • 4.3 L (4.5 qt) capacity',
+                        parts: '15W-40 or 10W-30 Heavy-Duty Diesel Oil (API CJ-4 / CK-4, ACEA E6/E9, JASO DH-2; e.g. JD Plus-50 II) • 4.3 L (4.5 qt)',
                         checked: false,
                         steps: [
                             'Park tractor on level ground, lower implements, shut off engine, and wait at least 5 minutes if warm.',
                             'Clean around dipstick on right side of engine, pull dipstick, wipe clean, reinsert fully, and check level.',
-                            'Keep oil level between ADD and FULL marks. Do not overfill.'
+                            'Top off with API CJ-4 / CK-4 diesel engine oil (SAE 15W-40 above -15°C/5°F, 10W-30 down to -25°C/-13°F, or 5W-30/0W-40 in extreme cold; e.g. JD Plus-50 II) to keep between ADD and FULL marks.'
                         ]
                     },
                     {
                         id: 'jd4066_d2',
                         title: 'Check transmission / hydraulic oil level (Every 10 hrs — Manual p. 250A-1)',
-                        parts: 'John Deere Low Viscosity Hy-Gard (JDM J20D) • 47.3 L (12.5 gal) capacity',
+                        parts: 'Low-Viscosity Tractor Hydraulic/Transmission Fluid (JDM J20D; e.g. JD Low Viscosity Hy-Gard) • 47.3 L (12.5 gal)',
                         checked: false,
                         steps: [
                             'Park on level ground and allow machine to cool down for at least 1 hour.',
                             'Clean area around transaxle dipstick, pull, wipe, reinsert, and verify oil sits between the two marks.',
-                            'Top off with John Deere Low Viscosity Hy-Gard (J20D) only if below lower mark.'
+                            'Top off with JDM J20D low-viscosity hydraulic/transmission oil (e.g. JD Low Viscosity Hy-Gard; do NOT use engine oil or Type F ATF) only if below lower mark.'
                         ]
                     },
                     {
                         id: 'jd4066_d3',
                         title: 'Check coolant recovery tank & clean grille screens (Manual p. 220-7 & 230-7)',
-                        parts: 'John Deere Cool-Gard II Pre-Mix • 6.4 L (6.8 qt) OOS / 7.6 L (8.0 qt) Cab',
+                        parts: '50/50 Nitrite-Free Ethylene Glycol Heavy-Duty Diesel Coolant (ASTM D6210; e.g. JD Cool-Gard II) • 6.4 L (6.8 qt) OOS / 7.6 L (8.0 qt) Cab',
                         checked: false,
                         steps: [
                             'Verify coolant level in recovery tank is at LOW line when cold (or between LOW and FULL when warm).',
+                            'If low, top off with 50/50 pre-mixed nitrite-free heavy-duty diesel coolant meeting ASTM D6210 (e.g. JD Cool-Gard II; never use plain water or automotive ASTM D3306 coolant).',
                             'Raise hood and brush/clean dirt and grass clippings from front and side grille screens and hood vents.'
                         ]
                     },
@@ -584,7 +586,7 @@
                     {
                         id: 'jd4066_d5',
                         title: 'Check fuel level & fuel filter water separator bowl (Manual p. 30-1 & 230-5)',
-                        parts: 'Ultra-Low Sulfur Diesel (ULSD) • 56.9 L (15 gal) OOS / 55.6 L (14.7 gal) Cab',
+                        parts: 'Ultra-Low Sulfur Diesel (ULSD, ≤15 ppm sulfur, Cetane ≥45, ASTM D975) • 56.9 L (15 gal) OOS / 55.6 L (14.7 gal) Cab',
                         checked: false,
                         steps: [
                             'Inspect clear sediment bowl on primary fuel filter (right side of engine) for water or deposits.',
@@ -594,11 +596,11 @@
                     {
                         id: 'jd4066_d6',
                         title: 'Grease front axle trunnions (wet conditions — Manual p. 200-1 & 250B-2)',
-                        parts: 'JD Multi-Purpose SD Polyurea or HD Lithium Complex Grease',
+                        parts: 'NLGI Grade #2 Polyurea or Lithium-Complex EP Grease (GC-LB; e.g. JD SD Polyurea)',
                         checked: false,
                         steps: [
                             'Wipe dirt from front trunnion grease fitting (A) and rear trunnion grease fitting (B) on MFWD front axle.',
-                            'Lubricate every 10 hours / daily when operating in wet land applications.'
+                            'Lubricate every 10 hours / daily when operating in wet land applications using NLGI #2 GC-LB polyurea or lithium-complex EP grease.'
                         ]
                     },
                     {
@@ -630,10 +632,10 @@
                         intervalHours: 50,
                         lastMeter: 0,
                         lastDate: '',
-                        parts: 'JD SD Polyurea Grease • SUPER LUBE (3-pt balls/drawbar) • ROPS Bolts: 230 N·m (170 lb-ft) OOS / 260 N·m (192 lb-ft) Cab',
+                        parts: 'NLGI #2 Polyurea/Lithium-Complex Grease (GC-LB) • PTFE Synthetic Dry/Multi-Use Lube (e.g. Super Lube) • ROPS Bolts: 230 N·m (170 lb-ft) OOS / 260 N·m (192 lb-ft) Cab',
                         steps: [
                             'Check MFWD front axle oil level on right-side dipstick (allow oil 1 hour to settle; rest dipstick on top of threads without screwing in).',
-                            'Lubricate front and rear axle trunnion grease fittings and 3-point hitch lift link grease fitting with JD Polyurea grease; apply SUPER LUBE to 3-point ball joints and drawbar (p. 250B-2 & 270A-1).',
+                            'Lubricate front and rear axle trunnion grease fittings and 3-point hitch lift link grease fitting with NLGI #2 GC-LB polyurea or lithium-complex grease; apply PTFE synthetic lubricant (e.g. Super Lube) to 3-point ball joints and drawbar (p. 250B-2 & 270A-1).',
                             'Check ROPS mounting hardware torque: 230 N·m (170 lb-ft) for Open Operator Station (p. 290-2) or 260 N·m (192 lb-ft) for Cab (p. 290-5).',
                             'Clean or replace cab air filter if equipped (p. 290-4).'
                         ]
@@ -658,10 +660,10 @@
                         intervalDays: 365,
                         lastMeter: 0,
                         lastDate: '',
-                        parts: 'Engine: 4.3 L (4.5 qt) Plus-50 II + Filter (Drain Plug: 54 N·m / 40 lb-ft) • Trans/Hyd: 47.3 L (12.5 gal) Lo-Vis Hy-Gard J20D + Suction & Trans Filters • Primary & Final Fuel Filters',
+                        parts: 'Engine: 4.3 L (4.5 qt) 15W-40/10W-30 API CJ-4/CK-4 Oil + Filter (Drain Plug: 54 N·m / 40 lb-ft) • Trans/Hyd: 47.3 L (12.5 gal) JDM J20D Low-Vis Hydraulic/Trans Fluid + Suction & Trans Filters • Primary & Final Fuel Filters',
                         steps: [
-                            'Change engine oil (4.3 L / 4.5 qt Plus-50 II) and oil filter; torque engine drain plug to 54 N·m (40 lb-ft) (p. 220-3 & 220-7). (Change annually if under 400 hrs.)',
-                            'Drain transmission/hydraulic oil and replace both the hydraulic suction filter and transmission filter; refill with 47.3 L (12.5 gal) Low Viscosity Hy-Gard (J20D) (p. 250A-1 & 400-2).',
+                            'Change engine oil (4.3 L / 4.5 qt SAE 15W-40 or 10W-30 API CJ-4/CK-4 diesel oil; e.g. JD Plus-50 II) and spin-on oil filter; torque engine drain plug to 54 N·m (40 lb-ft) (p. 220-3 & 220-7). (Change annually if under 400 hrs.)',
+                            'Drain transmission/hydraulic oil and replace both the hydraulic suction filter and transmission filter; refill with 47.3 L (12.5 gal) JDM J20D low-viscosity tractor hydraulic/transmission oil (e.g. JD Low Viscosity Hy-Gard) (p. 250A-1 & 400-2).',
                             'Close fuel shutoff valve, clean fuel sediment bowl, replace primary and final fuel filters, open valve, and turn key ON 10–15 seconds to self-bleed (p. 230-5).'
                         ]
                     },
@@ -671,9 +673,9 @@
                         intervalHours: 600,
                         lastMeter: 0,
                         lastDate: '',
-                        parts: '5.0 L (5.3 qt) Hy-Gard (J20C/J20D) • Thrust Bolt: 30 N·m (22.12 lb-ft) / Jam Nut: 70 N·m (51.63 lb-ft) • Primary/Secondary Air Elements',
+                        parts: '5.0 L (5.3 qt) JDM J20C or J20D Tractor Hydraulic/Gear Oil (e.g. JD Hy-Gard) • Thrust Bolt: 30 N·m (22.12 lb-ft) / Jam Nut: 70 N·m (51.63 lb-ft) • Primary/Secondary Air Elements',
                         steps: [
-                            'Drain MFWD differential and both front axle wheel hubs; refill with 5.0 L (5.3 qt) John Deere Hy-Gard, drive 1 minute forward/reverse, let settle 1 hour, and verify dipstick (p. 250B-1 & 400-2).',
+                            'Drain MFWD differential and both front axle wheel hubs; refill with 5.0 L (5.3 qt) JDM J20C or J20D tractor hydraulic/axle oil (e.g. JD Hy-Gard), drive 1 minute forward/reverse, let settle 1 hour, and verify dipstick (p. 250B-1 & 400-2).',
                             'Raise front axle off ground, grease trunnions, loosen jam nut, torque front axle thrust bolt to 30 N·m (22.12 lb-ft), oscillate axle 3 times, recheck, and torque jam nut to 70 N·m (51.63 lb-ft) (p. 250B-2).',
                             'Service/replace primary air filter element (and secondary element only if damaged/replaced—do not clean secondary element) and inspect intake hose & clamps (p. 230-1).',
                             'Check brake adjustment (p. 200-2).'
@@ -697,20 +699,21 @@
                         intervalDays: 2190,
                         lastMeter: 0,
                         lastDate: '',
-                        parts: 'John Deere Cool-Gard II Pre-Mix • 6.4 L (6.8 qt) OOS / 7.6 L (8.0 qt) Cab',
+                        parts: '50/50 Nitrite-Free Ethylene Glycol Heavy-Duty Coolant (ASTM D6210; e.g. JD Cool-Gard II) • 6.4 L (6.8 qt) OOS / 7.6 L (8.0 qt) Cab',
                         steps: [
-                            'Test coolant annually with Cool-Gard II test strips and refractometer (Part #75240).',
-                            'Drain radiator petcock and engine block drain plug/hose, flush cooling system, and refill with 6.4 L (6.8 qt) OOS or 7.6 L (8.0 qt) Cab John Deere Cool-Gard II (2,000 hrs / 2 yrs if Cool-Gard II is not used and tested annually).'
+                            'Test coolant annually with nitrite-free coolant test strips and a refractometer (50/50 freeze protection to -37°C / -34°F).',
+                            'Drain radiator petcock and engine block drain plug/hose, flush cooling system, and refill with 6.4 L (6.8 qt) OOS or 7.6 L (8.0 qt) Cab 50/50 pre-mixed ASTM D6210 heavy-duty diesel coolant (2,000 hrs / 2 yrs if alternative ASTM D6210 coolant is used without annual testing).'
                         ]
                     }
                 ],
                 specs: [
                     { label: 'Engine (4066M / 4066R)', value: 'Yanmar 4TNV86CHT-MJTV 2.1L 4-Cyl Diesel (65 Gross HP / 51.9 PTO HP)' },
-                    { label: 'Engine Oil & Capacity', value: '4.3 L (4.5 qt) Plus-50 II • Drain Plug Torque: 54 N·m (40 lb-ft)' },
-                    { label: 'Trans / Hydraulic Oil', value: '47.3 L (12.5 gal) Low Viscosity Hy-Gard (JDM J20D)' },
-                    { label: 'MFWD Front Axle Oil', value: '5.0 L (5.3 qt) John Deere Hy-Gard (JDM J20C / J20D)' },
-                    { label: 'Cooling System Capacity', value: '6.4 L (6.8 qt) OOS / 7.6 L (8.0 qt) Cab — Cool-Gard II' },
-                    { label: 'Fuel Tank Capacity', value: '56.9 L (15 gal) OOS / 55.6 L (14.7 gal) Cab — ULSD' },
+                    { label: 'Engine Oil Spec & Capacity', value: '4.3 L (4.5 qt) SAE 15W-40 / 10W-30 API CJ-4 or CK-4 (ACEA E6/E9) • Drain Plug: 54 N·m (40 lb-ft)' },
+                    { label: 'Trans / Hydraulic Oil Spec', value: '47.3 L (12.5 gal) JDM J20D Low-Viscosity Tractor Hydraulic/Trans Oil (e.g. Lo-Vis Hy-Gard)' },
+                    { label: 'MFWD Front Axle Oil Spec', value: '5.0 L (5.3 qt) JDM J20C or J20D Tractor Hydraulic/Axle Oil (e.g. JD Hy-Gard)' },
+                    { label: 'Coolant Spec & Capacity', value: '6.4 L (6.8 qt) OOS / 7.6 L (8.0 qt) Cab — 50/50 Nitrite-Free Ethylene Glycol (ASTM D6210)' },
+                    { label: 'Fuel Spec & Tank Capacity', value: '56.9 L (15 gal) OOS / 55.6 L (14.7 gal) Cab — Ultra-Low Sulfur Diesel (ULSD ≤15 ppm)' },
+                    { label: 'Chassis Grease Spec', value: 'NLGI #2 GC-LB Polyurea or Lithium-Complex EP Grease + PTFE Synthetic Lube (3-pt balls)' },
                     { label: 'Hydraulic Flow & Pressure', value: '60.2 L/min (15.9 gpm) Total (10.2 gpm Implement) @ 2,500 psi' },
                     { label: 'HD R4 Tire Pressures', value: 'Front 31.5x13.00-16.5: 30 psi • Rear 16.9-24: 28 psi (19.5L-24: 24 psi)' },
                     { label: 'Wheel & ROPS Torques', value: 'Wheels: 140 N·m (103 lb-ft) • ROPS: 230 N·m (170 lb-ft) OOS / 260 N·m (192 lb-ft) Cab' },
@@ -732,11 +735,11 @@
                     {
                         id: 'jd440r_d1',
                         title: 'Grease all 16 NSL loader pivot zerks (Every 10 hrs — Manual p. 70-5)',
-                        parts: '16 Zerks Total (8 per side) — JD Multi-Purpose SD Polyurea Grease (NLGI #2)',
+                        parts: '16 Zerks Total (8 per side) — NLGI #2 GC-LB Polyurea or Lithium-Complex EP Grease (e.g. JD SD Polyurea)',
                         checked: false,
                         steps: [
                             'Engage park brake / place transmission in PARK, lower loader flat to ground, shut off engine, remove key, and relieve hydraulic pressure.',
-                            'Clean grease fittings and lubricate all 16 fittings (8 on left side, 8 on right side) on boom, mast, and bucket pivots with John Deere SD Polyurea Grease.',
+                            'Clean grease fittings and lubricate all 16 fittings (8 on left side, 8 on right side) on boom, mast, and bucket pivots with NLGI #2 GC-LB polyurea or lithium-complex EP grease (ISO-L-X-BDHB 2 / DIN KP 2 N-10).',
                             'Non Self-Leveling (NSL) 440R has 16 fittings total (vs. 22 on Mechanical Self-Leveling).'
                         ]
                     },
@@ -772,7 +775,7 @@
                         steps: [
                             'Tighten M16 loader and mounting frame hardware (A) on both sides in the manual sequence (1–4) to 310 N·m (229 lb-ft) (p. 70-8).',
                             'Tighten M8 x 30 cap screws inside both frames on pivot pins and front frame (3 per side, plus optional bucket level indicator screw) to 37 N·m (27 lb-ft) (p. 70-9).',
-                            'Cycle all cylinders 3–4 times, retract bucket cylinders completely, lower loader to ground, and check tractor transmission/hydraulic oil level (p. 70-9).'
+                            'Cycle all cylinders 3–4 times, retract bucket cylinders completely, lower loader to ground, and check tractor transmission/hydraulic oil level (JDM J20D; p. 70-9).'
                         ]
                     },
                     {
@@ -782,104 +785,24 @@
                         intervalDays: 730,
                         lastMeter: meter,
                         lastDate: '',
-                        parts: 'Multi-Purpose Grease on Single-Lever Control Ball Joints',
+                        parts: 'NLGI #2 GC-LB Multi-Purpose Grease on Single-Lever Control Ball Joints',
                         steps: [
                             'Pull off rubber boot (A) at base of single-lever control joystick and slide up shaft.',
-                            'Apply grease liberally to the outside surface of each ball joint (B) and move lever in all directions to work lubricant into ball joints.',
+                            'Apply NLGI #2 GC-LB grease liberally to the outside surface of each ball joint (B) and move lever in all directions to work lubricant into ball joints.',
                             'Reinstall rubber boot securely (p. 70-9).'
                         ]
                     }
                 ],
                 specs: [
                     { label: 'Configuration', value: 'Non Self-Leveling (NSL) • Quick-Park Mounting' },
-                    { label: 'Grease Fittings (10 hr)', value: '16 Total (8 per side) — JD SD Polyurea Grease' },
+                    { label: 'Grease Spec & Fittings', value: '16 Zerks (8/side) — NLGI #2 GC-LB Polyurea or Lithium-Complex EP Grease' },
                     { label: 'Mounting Frame M16 Torque', value: '310 N·m (229 lb-ft) — Check at 3 & 10 hrs, then every 50 hrs' },
                     { label: 'Pivot Pin M8x30 Cap Screws', value: '37 N·m (27 lb-ft) — Check at 3 & 10 hrs, then every 50 hrs' },
                     { label: 'Max Lift Height (4066M HD)', value: '2,821 mm (111 in) at pivot pin • 2,615 mm (103 in) bucket level' },
                     { label: 'Lift Capacity to Max Height', value: '1,018 kg (2,240 lb) at pivot / 754 kg (1,659 lb) 500mm fwd' },
                     { label: 'Breakout Force (Pivot)', value: '1,677 kgf (3,689 lbf) • 1,264 kgf (2,781 lbf) 500mm fwd' },
-                    { label: 'Required Rear Ballast (4M HD)', value: 'Rear tires 3/4 liquid-filled + 380 kg (836 lb) min 3-pt ballast' },
+                    { label: 'Required Rear Ballast (4M HD)', value: 'Rear tires 3/4 filled (3.5 lb CaCl2/gal water) + 380 kg (836 lb) min 3-pt ballast' },
                     { label: 'Hydraulic Flow & Pressure', value: '60 L/min (16 gpm) Rated Flow • 17,237 kPa (2,500 psi) Max' }
-                ],
-                logs: []
-            };
-        }
-
-        function getDefault440RLoader(meter = 0) {
-            return {
-                id: 'jd_440r',
-                name: 'John Deere 440R Loader (NSL)',
-                type: 'Loader',
-                unit: 'hours',
-                meter: meter,
-                lastServicedDate: '',
-                dailyTasks: [
-                    {
-                        id: 'jd440r_d1',
-                        title: 'Grease all 16 NSL loader pivot zerks (Every 10 hrs)',
-                        parts: '16 Zerks Total (8 per side) — JD Multi-Purpose SD Polyurea Grease',
-                        checked: false,
-                        steps: [
-                            'Lower bucket flat on ground, shut off tractor, and relieve hydraulic pressure.',
-                            'Wipe clean and grease all 16 grease fittings (8 on left side, 8 on right side) on boom, mast, and bucket pivots.',
-                            'Note: Non Self-Leveling (NSL) 440R has 16 fittings total (no mechanical self-leveling link zerks).'
-                        ]
-                    },
-                    {
-                        id: 'jd440r_d2',
-                        title: 'Check parking stands, mast latch pins & carrier locks',
-                        parts: 'Manual OMPXX13009 Sec. 70-5',
-                        checked: false,
-                        steps: [
-                            'Verify loader mast latch pins and quick-attach carrier pins are fully engaged and locked.',
-                            'Confirm parking stands are stowed securely before lifting loads.'
-                        ]
-                    },
-                    {
-                        id: 'jd440r_d3',
-                        title: 'Inspect hydraulic hoses, quick couplers & NSL leveling',
-                        parts: 'Non Self-Leveling (NSL) Operation Check',
-                        checked: false,
-                        steps: [
-                            'Inspect hydraulic hoses and color-coded quick couplers for chaffing, cuts, or weeping fluid.',
-                            'NSL Operation Note: Manually feather bucket dump/rollback during boom lift to keep load level and prevent rollback spill.'
-                        ]
-                    }
-                ],
-                intervals: [
-                    {
-                        id: 'jd440r_i50',
-                        name: 'Every 50 Hours — Mounting Frame & Carrier Hardware Torque',
-                        intervalHours: 50,
-                        lastMeter: meter,
-                        lastDate: '',
-                        parts: 'Mounting Frame M20 Bolts: 550 N·m (406 lb-ft)',
-                        steps: [
-                            'Check torque on loader mounting frame to tractor chassis bolts (M20: 550 N·m / 406 lb-ft).',
-                            'Inspect bucket cutting edge bolts and carrier latch mechanism wear.'
-                        ]
-                    },
-                    {
-                        id: 'jd440r_i250',
-                        name: 'Every 250 Hours — Pivot Pin Bushings & Cylinder Rod Inspection',
-                        intervalHours: 250,
-                        lastMeter: meter,
-                        lastDate: '',
-                        parts: 'JD Polyurea Grease & Hydraulic Seal Check',
-                        steps: [
-                            'Check boom and bucket pivot pins for excessive radial play or dry bushings.',
-                            'Inspect lift and bucket cylinder chrome rods for pitting or seal leakage.'
-                        ]
-                    }
-                ],
-                specs: [
-                    { label: 'Configuration', value: 'Non Self-Leveling (NSL) • Quick-Park Mounting' },
-                    { label: 'Grease Fittings (10 hr)', value: '16 Total (8 per side) — JD Polyurea Grease' },
-                    { label: 'Max Lift Height (4066M HD)', value: '2,821 mm (111 in) at bucket pivot pin' },
-                    { label: 'Lift Capacity to Max Height', value: '1,018 kg (2,240 lb) at pivot / 756 kg (1,663 lb) 500mm fwd' },
-                    { label: 'Breakout Force (Pivot)', value: '1,677 kgf (3,689 lbf)' },
-                    { label: 'Required Rear Ballast', value: 'Liquid-filled rear tires + 380 kg (836 lb) 3-pt ballast' },
-                    { label: 'Mounting Frame Bolt Torque', value: '550 N·m (406 lb-ft)' }
                 ],
                 logs: []
             };
@@ -907,21 +830,21 @@
                     {
                         id: 'rc6m_d2',
                         title: 'Check gear case oil level (Every 8 hrs / Daily — Manual p. 40-4)',
-                        parts: 'John Deere GL-5 Gear Lubricant • Dipstick Torque: 10 N·m (88 lb-in)',
+                        parts: 'API GL-5 Gear Oil (SAE 80W-90 / 85W-140; e.g. JD GL-5) • Dipstick Torque: 10 N·m (88 lb-in)',
                         checked: false,
                         steps: [
                             'Park cutter on a level surface, shut off tractor, and remove key.',
                             'Remove dipstick/vent (A) and verify oil level sits between the two lines (B) and O-ring is intact.',
-                            'Top off with John Deere GL-5 Gear Lubricant if needed (full initial capacity is 2.7 L / 3.0 qt) and tighten dipstick to 10 N·m (88 lb-in).'
+                            'Top off with API GL-5 gear lubricant (SAE 80W-90 for -10°C to 40°C / 14°F to 104°F, or SAE 85W-140 above 0°C / 32°F; full initial capacity 2.7 L / 3.0 qt) and tighten dipstick to 10 N·m (88 lb-in).'
                         ]
                     },
                     {
                         id: 'rc6m_d3',
                         title: 'Grease tailwheel bearings & PTO driveline (Daily — Manual p. 40-4)',
-                        parts: 'JD SD Polyurea Grease • PTO Points: A=15g, B=8g, C=15g, D=6g, E=15g',
+                        parts: 'NLGI #2 GC-LB Polyurea or Lithium-Complex EP Grease • PTO Points: A=15g, B=8g, C=15g, D=6g, E=15g',
                         checked: false,
                         steps: [
-                            'Clean grease fittings before lubricating with John Deere SD Polyurea Grease (NLGI #2).',
+                            'Clean grease fittings before lubricating with NLGI #2 GC-LB polyurea or lithium-complex EP grease (e.g. JD SD Polyurea).',
                             'Grease tailwheel hub bearings daily.',
                             'Grease all 5 PTO driveline points per p. 40-4 diagram: U-joints & telescoping shaft (A: 15g / 0.53 oz, B: 8g / 0.28 oz, C: 15g / 0.53 oz, D: 6g / 0.21 oz, E: 15g / 0.53 oz).'
                         ]
@@ -934,7 +857,7 @@
                         steps: [
                             'Wait until blades and blade holder stop completely (blades rotate for several minutes after PTO shutoff).',
                             'Support cutter frame at all four corners with safety shop stands—never rely on 3-point hydraulics or place stands under axle/wheel supports.',
-                            'Check blades for wear or breakage (always replace in pairs with new John Deere hardware; never replace a single blade) and verify front/rear chain guards and free-spinning PTO shields.'
+                            'Check blades for wear or breakage (always replace in pairs with new mounting hardware; never replace a single blade) and verify front/rear chain guards and free-spinning PTO shields.'
                         ]
                     }
                 ],
@@ -960,7 +883,7 @@
                         parts: 'Gear Case Bolts: 350 N·m (258 lb-ft) • Blade Holder Nut: 610 N·m (450 lb-ft) • Blade Lock Nuts: 850 N·m (627 lb-ft)',
                         steps: [
                             'Support cutter frame at all four corners with safety shop stands (never under axle/wheel supports) and disconnect PTO driveline.',
-                            'Grease tailwheel spindle pivot fitting with John Deere SD Polyurea Grease.',
+                            'Grease tailwheel spindle pivot fitting with NLGI #2 GC-LB polyurea or lithium-complex grease.',
                             'Rotate blade holder to align access holes and torque gear case mounting bolts to 350 N·m (258 lb-ft).',
                             'Check blade holder nut torque (610 N·m / 450 lb-ft; use a new cotter pin if loosened/removed).',
                             'Through top deck access hole, torque both blade lock nuts to 850 N·m (627 lb-ft).'
@@ -973,9 +896,9 @@
                         intervalDays: 365,
                         lastMeter: 0,
                         lastDate: '',
-                        parts: '2.7 L (3.0 qt) JD GL-5 Gear Oil • RC6M Clutch-to-Spring Gap: 5.00 mm (0.196 in) • Hitch Pins: 350 N·m (258 lb-ft)',
+                        parts: '2.7 L (3.0 qt) API GL-5 SAE 80W-90 Gear Oil • RC6M Clutch-to-Spring Gap: 5.00 mm (0.196 in) • Hitch Pins: 350 N·m (258 lb-ft)',
                         steps: [
-                            'Change/check gear case oil at end of season or once per year minimum: refill with 2.7 L (3.0 qt) John Deere GL-5 gear lubricant to dipstick marks and torque dipstick to 10 N·m (88 lb-in).',
+                            'Change/check gear case oil at end of season or once per year minimum: refill with 2.7 L (3.0 qt) API GL-5 SAE 80W-90 (or 85W-140) gear lubricant to dipstick marks and torque dipstick to 10 N·m (88 lb-in).',
                             'Check hitch pin lock nut torque: 350 N·m (258 lb-ft).',
                             'Free slip clutch (every 6 months or start of season): raise PTO shield, loosen 6 lock nuts progressively, scribe chalk mark across disc spring & hub, engage PTO at low idle for 2–3 seconds 3 times, shut off tractor, verify marks moved, and tighten lock nuts evenly to set RC6M clutch-to-spring gap to 5.00 mm (0.196 in) (never less than 5.0 mm).'
                         ]
@@ -984,7 +907,8 @@
                 specs: [
                     { label: 'Cutting Width & Height', value: '1,830 mm (72 in) • Height: 25–241 mm (1 to 9.5 in)' },
                     { label: 'Cutting Capacity & PTO', value: '50 mm (2 in) dia. material • 540 RPM PTO (Min 30 PTO HP)' },
-                    { label: 'Gear Case Oil & Capacity', value: '2.7 L (3.0 qt) John Deere GL-5 Gear Oil • Dipstick: 10 N·m (88 lb-in)' },
+                    { label: 'Gear Case Oil Spec & Capacity', value: '2.7 L (3.0 qt) API GL-5 Gear Oil (SAE 80W-90 / 85W-140) • Dipstick: 10 N·m (88 lb-in)' },
+                    { label: 'Grease Spec', value: 'NLGI #2 GC-LB Polyurea or Lithium-Complex EP Grease (ISO-L-X-BDHB 2)' },
                     { label: 'Gear Case Mounting Bolts', value: '350 N·m (258 lb-ft) — Check at 8 hrs & every 50 hrs' },
                     { label: 'Blade Lock Nut Torque', value: '850 N·m (627 lb-ft) — Check at 1 hr & every 50 hrs' },
                     { label: 'Blade Holder Nut Torque', value: '610 N·m (450 lb-ft) — Check at 1 hr, Day 1 & every 50 hrs' },
@@ -1472,8 +1396,8 @@
                             ${task.parts ? `<p class="text-xs font-semibold text-amber-700 mt-1">${escapeHtml(task.parts)}</p>` : ''}
                         </div>
 
-                        <button type="button" onclick="openDailyDirections('${task.id}')" class="p-2 rounded-xl ${task.photo ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-field-bg text-gray-600'} hover:bg-gray-200 shrink-0 flex items-center gap-1" title="View OEM Steps &amp; Photo">
-                            ${task.photo ? '<i data-lucide="camera" class="w-3.5 h-3.5"></i>' : ''}
+                        <button type="button" onclick="openDailyDirections('${task.id}')" class="p-2 rounded-xl ${(task.photos && task.photos.length) || task.photo ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-field-bg text-gray-600'} hover:bg-gray-200 shrink-0 flex items-center gap-1" title="View OEM Steps &amp; Photos">
+                            ${(task.photos && task.photos.length) || task.photo ? `<i data-lucide="camera" class="w-3.5 h-3.5"></i>${task.photos && task.photos.length > 1 ? `<span class="text-[10px] font-extrabold">${task.photos.length}</span>` : ''}` : ''}
                             <i data-lucide="info" class="w-4 h-4"></i>
                         </button>
                     </div>
@@ -1557,7 +1481,7 @@
 
                         <div class="flex items-center justify-end gap-2 pt-1">
                             <button type="button" onclick="openIntervalDirections('${intv.id}')" class="px-3.5 py-2 rounded-xl bg-jd-green hover:bg-jd-dark text-white font-bold text-xs flex items-center gap-1.5">
-                                ${intv.photo ? '<i data-lucide="camera" class="w-3.5 h-3.5 text-amber-300"></i>' : ''}
+                                ${(intv.photos && intv.photos.length) || intv.photo ? `<i data-lucide="camera" class="w-3.5 h-3.5 text-amber-300"></i>${intv.photos && intv.photos.length > 1 ? `<span class="text-[10px] font-extrabold text-amber-300">${intv.photos.length}</span>` : ''}` : ''}
                                 <i data-lucide="clipboard-list" class="w-3.5 h-3.5 text-jd-yellow"></i>
                                 <span>Directions &amp; Log Complete</span>
                             </button>
@@ -1749,67 +1673,56 @@
             showToast('Maintenance session locked');
         }
 
-        function toggleDailyTask(taskId) {
-            const machine = getActiveMachine();
-            if (!machine) return;
-
-            if (!maintenanceUnlocked) {
-                promptMaintainNow();
-                return;
+        function getItemPhotos(item) {
+            if (!item) return [];
+            if (Array.isArray(item.photos)) return item.photos;
+            if (item.photo) {
+                item.photos = [item.photo];
+                delete item.photo;
+                return item.photos;
             }
-
-            const task = (machine.dailyTasks || []).find(t => t.id === taskId);
-            if (!task) return;
-
-            task.checked = !task.checked;
-            if (task.checked) {
-                machine.lastServicedDate = todayStr();
-            }
-            saveState();
-            render();
-        }
-
-        function resetDailyChecksNow() {
-            const machine = getActiveMachine();
-            if (!machine) return;
-            (machine.dailyTasks || []).forEach(t => {
-                t.checked = false;
-            });
-            saveState();
-            render();
-            showToast('Everyday checklist reset');
-        }
-
-        function getActiveDirectionItem() {
-            const machine = getActiveMachine();
-            if (!machine || !activeDirectionContext) return null;
-            if (activeDirectionContext.type === 'daily') {
-                return (machine.dailyTasks || []).find(t => t.id === activeDirectionContext.id) || null;
-            }
-            if (activeDirectionContext.type === 'interval') {
-                return (machine.intervals || []).find(i => i.id === activeDirectionContext.id) || null;
-            }
-            return null;
+            return [];
         }
 
         function renderDirectionPhotoUI(item) {
-            const previewWrap = document.getElementById('dir-photo-preview-wrap');
-            const previewImg = document.getElementById('dir-photo-preview');
-            const removeBtn = document.getElementById('dir-photo-remove-btn');
-            const btnLabel = document.getElementById('dir-photo-btn-label');
-            if (!previewWrap || !previewImg) return;
+            const heading = document.getElementById('dir-photo-heading');
+            const grid = document.getElementById('dir-photo-grid');
+            const cameraLabel = document.getElementById('dir-camera-label');
+            const galleryLabel = document.getElementById('dir-gallery-label');
+            if (!grid || !heading) return;
 
-            if (item && item.photo) {
-                previewImg.src = item.photo;
-                previewWrap.classList.remove('hidden');
-                if (removeBtn) removeBtn.classList.remove('hidden');
-                if (btnLabel) btnLabel.textContent = 'Change Photo';
+            const photos = getItemPhotos(item);
+            heading.textContent = `Part Location Photos (${photos.length}/3)`;
+
+            const isFull = photos.length >= 3;
+            if (cameraLabel) cameraLabel.classList.toggle('hidden', isFull);
+            if (galleryLabel) galleryLabel.classList.toggle('hidden', isFull);
+
+            if (photos.length > 0) {
+                grid.classList.remove('hidden');
+                grid.innerHTML = photos.map((src, idx) => `
+                    <div class="relative rounded-xl overflow-hidden border border-gray-200 bg-black/5">
+                        <img src="${src}" alt="Part Location ${idx + 1}" class="w-full max-h-56 object-contain bg-slate-900/5">
+                        <div class="absolute top-2 right-2 flex items-center gap-1.5">
+                            <button type="button" id="photo-del-btn-${idx}" onclick="confirmRemoveDirectionPhoto(${idx})" class="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-red-600 text-white font-bold text-[11px] flex items-center gap-1 shadow-sm transition" title="Delete Photo ${idx + 1}">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                <span>Remove</span>
+                            </button>
+                            <button type="button" id="photo-del-confirm-${idx}" onclick="removeDirectionPhoto(${idx})" class="hidden px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-extrabold text-[11px] flex items-center gap-1 shadow-md animate-pulse">
+                                <i data-lucide="alert-triangle" class="w-3 h-3"></i>
+                                <span>Tap to Delete</span>
+                            </button>
+                            <button type="button" id="photo-del-cancel-${idx}" onclick="cancelRemoveDirectionPhoto(${idx})" class="hidden px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-slate-800 text-white font-bold text-[11px] shadow-md">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
             } else {
-                previewImg.src = '';
-                previewWrap.classList.add('hidden');
-                if (removeBtn) removeBtn.classList.add('hidden');
-                if (btnLabel) btnLabel.textContent = 'Add Photo';
+                grid.classList.add('hidden');
+                grid.innerHTML = '';
             }
+            if (window.lucide) lucide.createIcons();
         }
 
         function handleDirectionPhotoUpload(event) {
@@ -1817,11 +1730,18 @@
             const item = getActiveDirectionItem();
             if (!file || !item) return;
 
+            const photos = getItemPhotos(item);
+            if (photos.length >= 3) {
+                showToast('Maximum 3 photos per item');
+                event.target.value = '';
+                return;
+            }
+
             const reader = new FileReader();
             reader.onload = function(e) {
                 const img = new Image();
                 img.onload = function() {
-                    const maxDim = 900;
+                    const maxDim = 800;
                     let w = img.width;
                     let h = img.height;
                     if (w > maxDim || h > maxDim) {
@@ -1838,13 +1758,18 @@
                     canvas.height = h;
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, w, h);
-                    item.photo = canvas.toDataURL('image/jpeg', 0.78);
+
+                    const current = getItemPhotos(item);
+                    if (current.length < 3) {
+                        current.push(canvas.toDataURL('image/jpeg', 0.72));
+                        item.photos = current;
+                        delete item.photo;
+                    }
 
                     renderDirectionPhotoUI(item);
                     saveState();
                     render();
-                    if (window.lucide) lucide.createIcons();
-                    showToast('Reference photo saved');
+                    showToast(`Saved photo (${item.photos.length}/3)`);
                 };
                 img.src = e.target.result;
             };
@@ -1852,14 +1777,40 @@
             event.target.value = '';
         }
 
-        function removeDirectionPhoto() {
+        function confirmRemoveDirectionPhoto(index) {
+            const btn = document.getElementById(`photo-del-btn-${index}`);
+            const confirmBtn = document.getElementById(`photo-del-confirm-${index}`);
+            const cancelBtn = document.getElementById(`photo-del-cancel-${index}`);
+            if (btn) btn.classList.add('hidden');
+            if (confirmBtn) confirmBtn.classList.remove('hidden');
+            if (cancelBtn) cancelBtn.classList.remove('hidden');
+        }
+
+        function cancelRemoveDirectionPhoto(index) {
+            const btn = document.getElementById(`photo-del-btn-${index}`);
+            const confirmBtn = document.getElementById(`photo-del-confirm-${index}`);
+            const cancelBtn = document.getElementById(`photo-del-cancel-${index}`);
+            if (btn) btn.classList.remove('hidden');
+            if (confirmBtn) confirmBtn.classList.add('hidden');
+            if (cancelBtn) cancelBtn.classList.add('hidden');
+        }
+
+        function removeDirectionPhoto(index) {
             const item = getActiveDirectionItem();
             if (!item) return;
+            const current = getItemPhotos(item);
+            if (typeof index === 'number' && index >= 0 && index < current.length) {
+                current.splice(index, 1);
+            }
+            if (current.length > 0) {
+                item.photos = current;
+            } else {
+                delete item.photos;
+            }
             delete item.photo;
             renderDirectionPhotoUI(item);
             saveState();
             render();
-            if (window.lucide) lucide.createIcons();
             showToast('Reference photo removed');
         }
 
@@ -2133,10 +2084,17 @@
                 </div>
 
                 ${fleet.length > 1 ? `
-                    <div class="pt-2">
-                        <button type="button" onclick="deleteActiveMachine()" class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs border border-red-200">
+                    <div class="pt-2 space-y-2">
+                        <button type="button" id="delete-machine-btn" onclick="confirmDeleteActiveMachine()" class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs border border-red-200 transition">
                             Remove ${escapeHtml(machine.name)} from Fleet
                         </button>
+                        <div id="delete-machine-confirm-box" class="hidden bg-red-50 border border-red-300 rounded-2xl p-3 space-y-2.5">
+                            <p class="text-xs font-bold text-red-900 text-center">Permanently delete ${escapeHtml(machine.name)} and all its logs?</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="cancelDeleteActiveMachine()" class="py-2 rounded-xl bg-white border border-gray-300 text-gray-800 font-bold text-xs">Cancel</button>
+                                <button type="button" onclick="deleteActiveMachine()" class="py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-xs">Yes, Delete</button>
+                            </div>
+                        </div>
                     </div>
                 ` : ''}
             `;
@@ -2195,13 +2153,15 @@
                 const oldDailyMap = new Map((existing.dailyTasks || []).map(t => [t.id, t]));
                 fresh.dailyTasks = fresh.dailyTasks.map(t => {
                     const prev = oldDailyMap.get(t.id);
-                    return prev ? { ...t, checked: !!prev.checked, ...(prev.photo ? { photo: prev.photo } : {}) } : t;
+                    const prevPhotos = prev ? getItemPhotos(prev) : [];
+                    return prev ? { ...t, checked: !!prev.checked, ...(prevPhotos.length ? { photos: prevPhotos } : {}) } : t;
                 });
 
                 const oldIntvMap = new Map((existing.intervals || []).map(i => [i.id, i]));
                 fresh.intervals = fresh.intervals.map(i => {
                     const prev = oldIntvMap.get(i.id);
-                    return prev ? { ...i, lastMeter: prev.lastMeter ?? existing.meter, lastDate: prev.lastDate || '', ...(prev.photo ? { photo: prev.photo } : {}) } : i;
+                    const prevPhotos = prev ? getItemPhotos(prev) : [];
+                    return prev ? { ...i, lastMeter: prev.lastMeter ?? existing.meter, lastDate: prev.lastDate || '', ...(prevPhotos.length ? { photos: prevPhotos } : {}) } : i;
                 });
 
                 fresh.meter = existing.meter;
@@ -2228,16 +2188,68 @@
             }
             machine.dailyTasks = machine.dailyTasks || [];
             machine.dailyTasks.push({
-                id: 'dt_' + Date.now(),
+                id: 'custom_d_' + Date.now(),
                 title,
                 parts,
                 checked: false,
-                steps: [parts || 'Inspect and verify condition prior to operation.']
+                steps: ['Perform custom pre-operation check item.']
             });
             closeModal('machine-settings-modal');
             saveState();
             render();
-            showToast('Added custom daily check');
+            showToast('Custom check added');
+        }
+
+        function getActiveDirectionItem() {
+            const machine = getActiveMachine();
+            if (!machine || !activeDirectionContext) return null;
+            if (activeDirectionContext.type === 'daily') {
+                return (machine.dailyTasks || []).find(t => t.id === activeDirectionContext.id) || null;
+            }
+            if (activeDirectionContext.type === 'interval') {
+                return (machine.intervals || []).find(i => i.id === activeDirectionContext.id) || null;
+            }
+            return null;
+        }
+
+        function toggleDailyTask(taskId) {
+            const machine = getActiveMachine();
+            if (!machine) return;
+            if (!maintenanceUnlocked) {
+                promptMaintainNow();
+                return;
+            }
+            const task = (machine.dailyTasks || []).find(t => t.id === taskId);
+            if (!task) return;
+            task.checked = !task.checked;
+            if (task.checked) {
+                machine.lastServicedDate = todayStr();
+            }
+            saveState();
+            render();
+        }
+
+        function resetDailyChecksNow() {
+            const machine = getActiveMachine();
+            if (!machine) return;
+            (machine.dailyTasks || []).forEach(t => { t.checked = false; });
+            saveState();
+            render();
+            showToast('Everyday checklist reset');
+        }
+
+        function confirmDeleteActiveMachine() {
+            const btn = document.getElementById('delete-machine-btn');
+            const box = document.getElementById('delete-machine-confirm-box');
+            if (btn) btn.classList.add('hidden');
+            if (box) box.classList.remove('hidden');
+        }
+
+        function cancelDeleteActiveMachine() {
+            const btn = document.getElementById('delete-machine-btn');
+            const box = document.getElementById('delete-machine-confirm-box');
+            if (btn) btn.classList.remove('hidden');
+            if (box) box.classList.add('hidden');
         }
 
         function deleteActiveMachine() {
