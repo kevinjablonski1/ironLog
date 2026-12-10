@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#020617">
+    <meta id="theme-color-meta" name="theme-color" content="#020617">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta id="apple-status-bar-meta" name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="IronLog">
     <title>IronLog — Equipment & Fleet Maintenance</title>
 
@@ -19,6 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <style>
+        html { color-scheme: dark; }
         html, body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             background-color: #020617;
@@ -32,6 +33,137 @@
         /* Safe bottom spacing for mobile tab bar */
         .pb-safe { padding-bottom: max(5.5rem, env(safe-area-inset-bottom) + 5rem); }
         .tab-bar-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+
+        /* ==================== LIGHT THEME OVERRIDES ==================== */
+        html.light { color-scheme: light; }
+        html.light, html.light body {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+        html.light .bg-slate-950,
+        html.light .bg-slate-950\/95,
+        html.light .bg-slate-950\/90,
+        html.light .bg-slate-950\/60 {
+            background-color: #f1f5f9 !important;
+        }
+        html.light header {
+            background-color: rgba(255, 255, 255, 0.94) !important;
+            border-color: #e2e8f0 !important;
+        }
+        html.light nav {
+            background-color: rgba(255, 255, 255, 0.96) !important;
+            border-color: #e2e8f0 !important;
+        }
+        html.light .fixed.inset-0 {
+            background-color: rgba(15, 23, 42, 0.55) !important;
+        }
+        html.light .bg-slate-900,
+        html.light .bg-slate-900\/95,
+        html.light .bg-slate-900\/70 {
+            background-color: #ffffff !important;
+        }
+        html.light #machine-banner > div {
+            background-image: none !important;
+            background-color: #ffffff !important;
+            box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.08) !important;
+        }
+        html.light main .rounded-2xl.bg-slate-900 {
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+        }
+        html.light .bg-slate-800 {
+            background-color: #e2e8f0 !important;
+        }
+        html.light .hover\:bg-slate-800:hover,
+        html.light .hover\:bg-slate-700:hover {
+            background-color: #e2e8f0 !important;
+        }
+        html.light .border-slate-800,
+        html.light .border-slate-800\/80,
+        html.light .border-slate-800\/70 {
+            border-color: #e2e8f0 !important;
+        }
+        html.light .border-slate-700,
+        html.light .border-slate-600 {
+            border-color: #cbd5e1 !important;
+        }
+        html.light .ring-slate-950 {
+            --tw-ring-color: #ffffff !important;
+        }
+        html.light .bg-emerald-950\/30,
+        html.light .bg-emerald-950\/15 {
+            background-color: #ecfdf5 !important;
+        }
+        html.light .bg-emerald-600\/20 {
+            background-color: #d1fae5 !important;
+        }
+        html.light .hover\:bg-emerald-600\/30:hover {
+            background-color: #a7f3d0 !important;
+        }
+        html.light .bg-rose-950\/40,
+        html.light .hover\:bg-rose-950\/40:hover,
+        html.light .hover\:bg-rose-950\/60:hover,
+        html.light .hover\:bg-rose-950:hover {
+            background-color: #fff1f2 !important;
+        }
+        html.light .text-white,
+        html.light .text-slate-100 {
+            color: #0f172a !important;
+        }
+        html.light .text-slate-200 {
+            color: #1e293b !important;
+        }
+        html.light .text-slate-300 {
+            color: #334155 !important;
+        }
+        html.light .text-slate-400 {
+            color: #475569 !important;
+        }
+        html.light .text-slate-500 {
+            color: #64748b !important;
+        }
+        html.light .hover\:text-white:hover {
+            color: #0f172a !important;
+        }
+        html.light .text-amber-400,
+        html.light .text-amber-400\/80 {
+            color: #b45309 !important;
+        }
+        html.light .text-emerald-400,
+        html.light .text-emerald-400\/90,
+        html.light .text-emerald-300 {
+            color: #047857 !important;
+        }
+        html.light .text-sky-400,
+        html.light .hover\:text-sky-300:hover {
+            color: #0369a1 !important;
+        }
+        html.light .text-rose-400,
+        html.light .text-rose-300,
+        html.light .text-rose-200 {
+            color: #be123c !important;
+        }
+        /* Keep crisp contrast on solid accent buttons, app icon & toast */
+        html.light .bg-emerald-600,
+        html.light .bg-emerald-600 *,
+        html.light .bg-sky-600,
+        html.light .bg-sky-600 *,
+        html.light .bg-rose-600,
+        html.light .bg-rose-600 *,
+        html.light .from-emerald-500,
+        html.light .from-emerald-500 *,
+        html.light #toast-banner > div,
+        html.light #toast-banner > div * {
+            color: #ffffff !important;
+        }
+        html.light #toast-banner > div {
+            background-color: #0f172a !important;
+        }
+        html.light .bg-amber-500,
+        html.light .bg-amber-500 *,
+        html.light .bg-emerald-500,
+        html.light .bg-emerald-500 * {
+            color: #020617 !important;
+        }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30">
@@ -53,6 +185,10 @@
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-200 transition-colors active:scale-95">
                     <i id="header-sync-icon" data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i>
                     <span>Sync</span>
+                </button>
+                <button id="header-theme-btn" type="button" onclick="toggleQuickTheme()" title="Switch Light / Dark Mode"
+                    class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-colors active:scale-95">
+                    <i data-lucide="sun" class="w-4 h-4"></i>
                 </button>
                 <button type="button" onclick="openAppSettingsModal()" title="Settings & Google Sheets"
                     class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-colors active:scale-95">
@@ -451,6 +587,19 @@
                 <p class="text-[10px] text-slate-400 leading-relaxed">Hours, notes, intervals, and service logs sync to your Sheet. Reference photos stay stored locally on your phone so sync never hits Google Sheets' 50,000-character cell limit.</p>
             </div>
 
+            <!-- Appearance / Theme -->
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Appearance</h4>
+                    <span class="text-[10px] text-slate-400">Updates phone status bar icons</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                    <button id="theme-opt-dark" type="button" onclick="setThemePreference('dark')" class="py-2 rounded-lg text-xs font-bold transition-colors">Dark</button>
+                    <button id="theme-opt-light" type="button" onclick="setThemePreference('light')" class="py-2 rounded-lg text-xs font-bold transition-colors">Light</button>
+                    <button id="theme-opt-system" type="button" onclick="setThemePreference('system')" class="py-2 rounded-lg text-xs font-bold transition-colors">Auto</button>
+                </div>
+            </div>
+
             <!-- Active Machine Setup & Tire Configuration (Populated dynamically) -->
             <div id="settings-machine-config" class="space-y-3"></div>
 
@@ -494,6 +643,82 @@
 
     <!-- ==================== APPLICATION SCRIPT ==================== -->
     <script>
+        // ==================== THEME & STATUS BAR MANAGEMENT ====================
+        const THEME_STORAGE_KEY = 'ironlog_theme_v1';
+
+        function getThemePreference() {
+            return localStorage.getItem(THEME_STORAGE_KEY) || 'dark';
+        }
+
+        function resolveEffectiveTheme(pref) {
+            if (pref === 'light') return 'light';
+            if (pref === 'dark') return 'dark';
+            return (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+        }
+
+        function applyTheme(pref = getThemePreference()) {
+            const effective = resolveEffectiveTheme(pref);
+            const isLight = effective === 'light';
+            const root = document.documentElement;
+            root.classList.toggle('light', isLight);
+            root.classList.toggle('dark', !isLight);
+
+            // Switch mobile browser & PWA status/notification bar color so OS icons automatically invert
+            const themeMeta = document.getElementById('theme-color-meta');
+            if (themeMeta) {
+                themeMeta.setAttribute('content', isLight ? '#ffffff' : '#020617');
+            }
+            const appleMeta = document.getElementById('apple-status-bar-meta');
+            if (appleMeta) {
+                appleMeta.setAttribute('content', isLight ? 'default' : 'black-translucent');
+            }
+
+            // Update header sun/moon icon
+            const headerBtn = document.getElementById('header-theme-btn');
+            if (headerBtn) {
+                headerBtn.innerHTML = isLight
+                    ? '<i data-lucide="moon" class="w-4 h-4"></i>'
+                    : '<i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>';
+                headerBtn.title = isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode';
+            }
+
+            // Update Settings 3-way selector buttons
+            ['dark', 'light', 'system'].forEach(mode => {
+                const btn = document.getElementById('theme-opt-' + mode);
+                if (!btn) return;
+                const active = pref === mode;
+                btn.className = `py-2 rounded-lg text-xs font-extrabold transition-colors ${
+                    active ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
+                }`;
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function setThemePreference(pref) {
+            localStorage.setItem(THEME_STORAGE_KEY, pref);
+            applyTheme(pref);
+            const label = pref === 'system' ? 'Auto (System)' : (pref === 'light' ? 'Light Mode' : 'Dark Mode');
+            showToast(`Theme: ${label}`);
+        }
+
+        function toggleQuickTheme() {
+            const currentEffective = resolveEffectiveTheme(getThemePreference());
+            setThemePreference(currentEffective === 'light' ? 'dark' : 'light');
+        }
+
+        // Apply saved theme immediately on script parse to avoid flash
+        applyTheme(getThemePreference());
+
+        if (window.matchMedia) {
+            const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: light)');
+            if (colorSchemeQuery.addEventListener) {
+                colorSchemeQuery.addEventListener('change', () => {
+                    if (getThemePreference() === 'system') applyTheme('system');
+                });
+            }
+        }
+
         // ==================== DYNAMIC PWA MANIFEST (STANDALONE INSTALLABLE) ====================
         (function injectPwaManifest() {
             try {
@@ -524,13 +749,14 @@
                 }
                 const icon192 = makeIconPng(192);
                 const icon512 = makeIconPng(512);
+                const isLightLaunch = resolveEffectiveTheme(getThemePreference()) === 'light';
                 const manifest = {
                     name: 'IronLog — Fleet Maintenance',
                     short_name: 'IronLog',
                     start_url: window.location.href.split('#')[0],
                     display: 'standalone',
-                    background_color: '#020617',
-                    theme_color: '#020617',
+                    background_color: isLightLaunch ? '#f1f5f9' : '#020617',
+                    theme_color: isLightLaunch ? '#ffffff' : '#020617',
                     icons: [
                         { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
                         { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
@@ -2631,6 +2857,7 @@ function doPost(e) {
         function openAppSettingsModal() {
             document.getElementById('gsheet-url-input').value = getGoogleSheetUrl();
             document.getElementById('settings-schema-label').textContent = `Schema v${OEM_SCHEMA_VERSION}`;
+            applyTheme(getThemePreference());
             renderSettingsMachineConfig();
             document.getElementById('app-settings-modal').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
@@ -2822,6 +3049,7 @@ function doPost(e) {
 
         // ==================== INIT ====================
         window.addEventListener('DOMContentLoaded', () => {
+            applyTheme(getThemePreference());
             loadState();
             render();
         });
