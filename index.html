@@ -220,7 +220,7 @@
             <button type="button" data-tab="daily" onclick="switchTab('daily')"
                 class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 transition-colors">
                 <i data-lucide="clipboard-check" class="w-5 h-5 mb-0.5"></i>
-                <span class="text-[10px] font-bold">Everyday</span>
+                <span class="text-[10px] font-bold">Daily</span>
             </button>
             <button type="button" data-tab="intervals" onclick="switchTab('intervals')"
                 class="nav-tab-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 transition-colors">
@@ -267,6 +267,7 @@
                 <label class="text-[11px] font-bold text-slate-400 uppercase block mb-1.5">Current Meter Reading</label>
                 <div class="relative">
                     <input id="hours-modal-input" type="number" step="0.1" inputmode="decimal"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault();saveUpdatedHours();}"
                         class="w-full bg-slate-950 border border-amber-500/50 rounded-2xl px-4 py-3.5 text-2xl font-black text-amber-400 focus:outline-none focus:border-amber-400">
                     <span id="hours-modal-unit" class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-extrabold uppercase text-slate-400">hrs</span>
                 </div>
@@ -284,7 +285,7 @@
             <!-- Modal Header -->
             <div class="p-4 border-b border-slate-800 flex items-start justify-between gap-3 shrink-0">
                 <div class="min-w-0">
-                    <span id="dir-modal-badge" class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 mb-1">Everyday Check</span>
+                    <span id="dir-modal-badge" class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 mb-1">Daily Check</span>
                     <h3 id="dir-modal-title" class="text-base font-extrabold text-white leading-snug">Task Title</h3>
                 </div>
                 <button type="button" onclick="closeDirectionsModal()" class="p-2 text-slate-400 hover:text-white rounded-xl bg-slate-800 shrink-0">
@@ -561,7 +562,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <h3 class="text-base font-extrabold text-white">IronLog Settings &amp; Sync</h3>
-                    <p id="settings-schema-label" class="text-[11px] text-slate-400">Schema v2026.12.17</p>
+                    <p id="settings-schema-label" class="text-[11px] text-slate-400">v1.0.0 • Schema 2026.12.24</p>
                 </div>
                 <button type="button" onclick="closeAppSettingsModal()" class="p-2 text-slate-400 hover:text-white rounded-xl bg-slate-800">
                     <i data-lucide="x" class="w-4 h-4"></i>
@@ -772,9 +773,10 @@
         })();
 
         // ==================== CONSTANTS & STATE ====================
+        const APP_VERSION = '1.0.0';
         const STORAGE_KEY = 'jd4066hd_pixel_maint_v1';
         const GSHEET_URL_KEY = 'jd4066hd_gsheet_webapp_url_v1';
-        const OEM_SCHEMA_VERSION = '2026.12.23';
+        const OEM_SCHEMA_VERSION = '2026.12.24';
 
         let appState = {
             schemaVersion: OEM_SCHEMA_VERSION,
@@ -1432,6 +1434,35 @@
             return appState.machines.find(m => m.id === appState.activeMachineId) || appState.machines[0];
         }
 
+        function normalizeAppState() {
+            if (!['daily', 'intervals', 'specs', 'logs'].includes(appState.activeTab)) {
+                appState.activeTab = 'daily';
+            }
+            if (!appState.machines.some(m => m.id === appState.activeMachineId) && appState.machines.length > 0) {
+                appState.activeMachineId = appState.machines[0].id;
+            }
+        }
+
+        function autoResetStaleDailyChecks(saveIfChanged = false) {
+            const today = todayStr();
+            let changed = false;
+            (appState.machines || []).forEach(m => {
+                const hasChecked = (m.dailyTasks || []).some(t => t.done);
+                const isStaleDate = m.lastDailyDate && m.lastDailyDate !== today;
+                const isLegacyUnstamped = !m.lastDailyDate && hasChecked;
+                if (isStaleDate || isLegacyUnstamped) {
+                    (m.dailyTasks || []).forEach(t => { t.done = false; });
+                    m.lastDailyDate = '';
+                    unlockedMachines[m.id] = false;
+                    changed = true;
+                }
+            });
+            if (changed && saveIfChanged) {
+                saveState(false);
+            }
+            return changed;
+        }
+
         function syncTireTextForMachine(machine) {
             if (!machine || !machine.tires) return;
             const t = machine.tires;
@@ -1517,13 +1548,14 @@
 
                 // Merge daily tasks (preserve done state, photos, and customNotes)
                 const existingDailyMap = new Map((existing.dailyTasks || []).map(t => [t.id, t]));
+                const keepDoneToday = existing.lastDailyDate === todayStr();
                 const mergedDaily = defM.dailyTasks.map(defT => {
                     const old = existingDailyMap.get(defT.id);
                     if (!old) return defT;
                     const photos = Array.isArray(old.photos) ? old.photos : (old.photo ? [old.photo] : []);
                     return {
                         ...defT,
-                        done: !!old.done,
+                        done: keepDoneToday ? !!old.done : false,
                         photos,
                         customNotes: !!old.customNotes,
                         steps: old.customNotes ? (old.steps || defT.steps) : defT.steps,
@@ -1533,11 +1565,14 @@
                 });
                 (existing.dailyTasks || []).forEach(t => {
                     if (t.id === 'jd4066_d6') return; // legacy duplicate/removed 10-hr tractor grease daily item
-                    if (!mergedDaily.some(mt => mt.id === t.id)) mergedDaily.push(t);
+                    if (!mergedDaily.some(mt => mt.id === t.id)) {
+                        mergedDaily.push({ ...t, done: keepDoneToday ? !!t.done : false });
+                    }
                 });
                 existing.dailyTasks = mergedDaily;
+                if (!keepDoneToday) existing.lastDailyDate = '';
 
-                // Merge intervals (preserve lastDone, photos, customNotes)
+                // Merge intervals (preserve lastDoneMeter, lastDoneDate, photos, and customNotes)
                 const existingIvMap = new Map((existing.intervals || []).map(iv => [iv.id, iv]));
                 const mergedIvs = defM.intervals.map(defIv => {
                     const old = existingIvMap.get(defIv.id) || (defIv.id === 'wc68_i30' ? existingIvMap.get('wc68_i50') : null);
@@ -1578,9 +1613,8 @@
                             mergeOemTemplatesIntoState(false);
                             saveState(false);
                         }
-                        if (!appState.machines.some(m => m.id === appState.activeMachineId)) {
-                            appState.activeMachineId = appState.machines[0].id;
-                        }
+                        normalizeAppState();
+                        autoResetStaleDailyChecks(true);
                         return;
                     }
                 }
@@ -1708,19 +1742,24 @@
             else if (appState.activeTab === 'logs') container.innerHTML = buildLogsHtml(machine);
         }
 
-        // ==================== TAB 1: EVERYDAY CHECKLIST (WITH UNLOCK GATE) ====================
+        // ==================== TAB 1: DAILY CHECKLIST (WITH UNLOCK GATE) ====================
         function buildDailyHtml(machine) {
             const isUnlocked = !!unlockedMachines[machine.id];
             const tasks = machine.dailyTasks || [];
+            const doneCount = tasks.filter(t => t.done).length;
+            const allDoneToday = tasks.length > 0 && doneCount === tasks.length;
 
             const lockBanner = isUnlocked
                 ? `
                     <div class="flex items-center justify-between gap-2 bg-emerald-950/30 border border-emerald-500/30 rounded-2xl px-3.5 py-2.5">
-                        <div class="flex items-center gap-2 text-xs font-bold text-emerald-300">
-                            <i data-lucide="unlock" class="w-4 h-4 text-emerald-400"></i>
-                            <span>Unlocked @ ${Number(machine.meter || 0).toFixed(1)} ${escapeHtml(machine.unit || 'hrs')}</span>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 text-xs font-bold text-emerald-300">
+                                <i data-lucide="unlock" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                                <span>${allDoneToday ? 'All Daily Checks Done Today ✓' : `Unlocked @ ${Number(machine.meter || 0).toFixed(1)} ${escapeHtml(machine.unit || 'hrs')}`}</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400 mt-0.5 pl-6">Resets automatically tomorrow</p>
                         </div>
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1.5 shrink-0">
                             <button type="button" onclick="resetDailyChecks()" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-bold text-slate-300 hover:text-white">Reset</button>
                             <button type="button" onclick="lockMachineDaily()" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-bold text-slate-300 hover:text-white">Lock</button>
                         </div>
@@ -1731,9 +1770,9 @@
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 text-xs font-extrabold text-amber-400">
                                 <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                                <span>Enter Hours to Unlock Checklist</span>
+                                <span>Enter Hours to Unlock Daily Checklist</span>
                             </div>
-                            <p class="text-[11px] text-slate-400 mt-0.5">Confirm your current meter before checking off pre-op items.</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Confirm your current meter before checking off today's pre-op items. Resets daily.</p>
                         </div>
                         <button type="button" onclick="openHoursModal('unlock')"
                             class="shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3.5 py-2.5 rounded-xl text-xs uppercase tracking-wider active:scale-95">
@@ -1806,7 +1845,7 @@
                 if (ev.dueAtHours !== null) dueTargets.push(`@ ${ev.dueAtHours} ${machine.unit || 'hrs'}`);
                 if (iv.intervalDays) {
                     if (ev.dueDateStr) dueTargets.push(`by ${ev.dueDateStr}`);
-                    else dueTargets.push(`set Purchase Date in Specs`);
+                    else dueTargets.push(`set Purchase Date in Settings`);
                 }
 
                 const remainingParts = [];
@@ -2075,6 +2114,7 @@
             const t = (m.dailyTasks || []).find(x => x.id === taskId);
             if (!t) return;
             t.done = !t.done;
+            m.lastDailyDate = todayStr();
             saveState(true);
             render();
         }
@@ -2083,9 +2123,10 @@
             const m = getActiveMachine();
             if (!m) return;
             (m.dailyTasks || []).forEach(t => { t.done = false; });
+            m.lastDailyDate = '';
             saveState(true);
             render();
-            showToast('Everyday checks reset');
+            showToast('Daily checks reset');
         }
 
         function lockMachineDaily() {
@@ -2169,7 +2210,7 @@
                 ? `Maintain ${m.name}`
                 : `Update ${m.name} Hours`;
             document.getElementById('hours-modal-subtitle').textContent = mode === 'unlock'
-                ? 'Confirm current hour meter reading to unlock the Everyday checklist.'
+                ? 'Confirm current hour meter reading to unlock the Daily checklist.'
                 : 'Enter the latest reading from the machine hour meter.';
             document.getElementById('hours-modal-save-btn').textContent = mode === 'unlock'
                 ? 'Confirm & Unlock'
@@ -2195,6 +2236,7 @@
             propagateLinkedMeters(m);
             if (hoursModalMode === 'unlock') {
                 unlockedMachines[m.id] = true;
+                m.lastDailyDate = todayStr();
             }
             closeHoursModal();
             saveState(true);
@@ -2224,7 +2266,7 @@
             if (!item || !m) return;
 
             document.getElementById('dir-modal-badge').textContent = type === 'daily'
-                ? 'Everyday Check'
+                ? 'Daily Check'
                 : (item.isCustom ? 'Custom Interval' : 'Scheduled Interval');
             document.getElementById('dir-modal-title').textContent = item.title;
             document.getElementById('dir-steps-input').value = item.steps || '';
@@ -2523,9 +2565,8 @@
                     if (appState.schemaVersion !== OEM_SCHEMA_VERSION) {
                         mergeOemTemplatesIntoState(false);
                     }
-                    if (!appState.machines.some(m => m.id === appState.activeMachineId)) {
-                        appState.activeMachineId = appState.machines[0].id;
-                    }
+                    normalizeAppState();
+                    autoResetStaleDailyChecks(false);
                     saveState(true);
                     closeAppSettingsModal();
                     render();
@@ -2822,6 +2863,7 @@
                 meter: Number(meter.toFixed(1)),
                 unit: 'hrs',
                 inServiceDate,
+                setupSaved: !!inServiceDate,
                 linkedMeterMachineId: '',
                 tires: null,
                 specs: [
@@ -2883,7 +2925,7 @@ function doPost(e) {
 
         function openAppSettingsModal() {
             document.getElementById('gsheet-url-input').value = getGoogleSheetUrl();
-            document.getElementById('settings-schema-label').textContent = `Schema v${OEM_SCHEMA_VERSION}`;
+            document.getElementById('settings-schema-label').textContent = `v${APP_VERSION} • Schema ${OEM_SCHEMA_VERSION}`;
             applyTheme(getThemePreference());
             renderSettingsMachineConfig();
             document.getElementById('app-settings-modal').classList.remove('hidden');
@@ -3060,6 +3102,8 @@ function doPost(e) {
                     if (appState.schemaVersion !== OEM_SCHEMA_VERSION) {
                         mergeOemTemplatesIntoState(false);
                     }
+                    normalizeAppState();
+                    autoResetStaleDailyChecks(false);
                     saveState(false);
                     render();
                     showToast('Pulled latest fleet data from Sheet ✓');
@@ -3080,6 +3124,17 @@ function doPost(e) {
             loadState();
             render();
         });
+
+        // Auto-reset Daily checklist if the app was left open overnight
+        function handleDayRolloverCheck() {
+            if (autoResetStaleDailyChecks(true)) {
+                render();
+            }
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') handleDayRolloverCheck();
+        });
+        window.addEventListener('focus', handleDayRolloverCheck);
     </script>
 </body>
 </html>
